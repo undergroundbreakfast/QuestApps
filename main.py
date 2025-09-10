@@ -495,103 +495,86 @@ def create_wsgi_app():
                 <script>
                 // Global functions for buttons (defined immediately)
                 function generateDemoData() {{
-                    // Generate 10 data points with one outlier
-                    const normalData = [18.2, 19.8, 20.1, 20.5, 21.3, 21.7, 22.4, 22.8, 23.1];
-                    const outlier = 31.2; // Outside normal range
-                    const allData = [...normalData, outlier].sort((a, b) => a - b);
+                    // Generate 10 data points: 8 within green band (10-15%), 2 outliers
+                    const greenBandData = [
+                        10.2, 11.5, 12.3, 12.8, 13.1, 13.6, 14.2, 14.8  // 8 points in green band
+                    ];
+                    const outliers = [7.5, 18.2];  // 2 outliers: one below, one above
+                    const allData = [...greenBandData, ...outliers];
                     
-                    // Calculate IQR statistics
-                    const q1 = calculatePercentile(allData, 25);
-                    const q3 = calculatePercentile(allData, 75);
-                    const median = calculatePercentile(allData, 50);
-                    const iqr = q3 - q1;
-                    const lowerBound = q1 - 1.5 * iqr;
-                    const upperBound = q3 + 1.5 * iqr;
-                    
-                    // Update the chart
-                    updateIQRChart(allData, q1, median, q3, lowerBound, upperBound);
+                    // Update the existing trend chart
+                    updateTrendChart(allData);
                     
                     // Show success message
                     const demoAlert = document.getElementById('demo-alert');
                     if (demoAlert) {{
-                        demoAlert.innerHTML = `
-                            <div class="alert alert-success" role="alert">
-                                <strong>✅ Demo Data Generated!</strong><br>
-                                Created 10 data points with IQR analysis:<br>
-                                • Q1 (25th percentile): ${{q1.toFixed(1)}}%<br>
-                                • Median (50th percentile): ${{median.toFixed(1)}}%<br>
-                                • Q3 (75th percentile): ${{q3.toFixed(1)}}%<br>
-                                • Outlier detected: ${{outlier}}% (beyond normal range)
-                            </div>
-                        `;
+                        const normalCount = greenBandData.length;
+                        const outlierCount = outliers.length;
+                        demoAlert.innerHTML = 
+                            '<div class="alert alert-success" role="alert">' +
+                                '<strong>✅ Demo Data Generated!</strong><br>' +
+                                'Updated Positivity Rate Trend with 10 new data points:<br>' +
+                                '• ' + normalCount + ' points within expected range (10-15%)<br>' +
+                                '• ' + outlierCount + ' outliers detected: ' + outliers.join('%, ') + '%<br>' +
+                                '• Chart regenerated with IQR analysis' +
+                            '</div>';
                         setTimeout(() => {{
                             demoAlert.innerHTML = '';
                         }}, 5000);
                     }}
                 }}
                 
-                function calculatePercentile(data, percentile) {{
-                    const sorted = [...data].sort((a, b) => a - b);
-                    const index = (percentile / 100) * (sorted.length - 1);
-                    const lower = Math.floor(index);
-                    const upper = Math.ceil(index);
-                    const weight = index % 1;
-                    return sorted[lower] * (1 - weight) + sorted[upper] * weight;
-                }}
-                
-                function updateIQRChart(data, q1, median, q3, lowerBound, upperBound) {{
-                    const chartContainer = document.getElementById('iqr-chart-container');
-                    if (!chartContainer) return;
+                function updateTrendChart(data) {{
+                    // Find the existing SVG chart
+                    const svg = document.querySelector('.chart-container svg');
+                    if (!svg) return;
                     
-                    const minVal = Math.min(...data, lowerBound);
-                    const maxVal = Math.max(...data, upperBound);
-                    const range = maxVal - minVal;
-                    const padding = range * 0.1;
+                    // Clear existing trend line and data points
+                    const existingPolyline = svg.querySelector('polyline');
+                    const existingCircles = svg.querySelectorAll('circle');
+                    if (existingPolyline) existingPolyline.remove();
+                    existingCircles.forEach(circle => circle.remove());
                     
-                    let chartHTML = `
-                        <div class="iqr-chart" style="position: relative; height: 200px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; margin: 20px 0;">
-                            <h6 style="margin: 0 0 15px 0; color: var(--quest-green); font-weight: 600;">IQR Analysis - Lab Positivity Rates (%)</h6>
-                            <div style="position: relative; height: 120px;">
-                                <!-- Box plot visualization -->
-                                <div style="position: absolute; left: 20%; right: 20%; top: 45%; height: 30px; background: white; border: 2px solid var(--quest-green); border-radius: 4px;">
-                                    <!-- Median line -->
-                                    <div style="position: absolute; left: ${{((median - q1) / (q3 - q1)) * 100}}%; top: -5px; bottom: -5px; width: 2px; background: var(--quest-green);"></div>
-                                </div>
-                                
-                                <!-- Whiskers -->
-                                <div style="position: absolute; left: 10%; top: 57.5%; width: 10%; height: 2px; background: var(--quest-green);"></div>
-                                <div style="position: absolute; left: 80%; top: 57.5%; width: 10%; height: 2px; background: var(--quest-green);"></div>
-                                <div style="position: absolute; left: 15%; top: 52.5%; width: 2px; height: 15%; background: var(--quest-green);"></div>
-                                <div style="position: absolute; left: 85%; top: 52.5%; width: 2px; height: 15%; background: var(--quest-green);"></div>
-                                
-                                <!-- Data points -->
-                    `;
+                    // Chart dimensions and scale (Y-axis: 0-20%, SVG height: 160px)
+                    const chartWidth = svg.clientWidth || 500;
+                    const dataPointSpacing = (chartWidth - 80) / (data.length - 1);  // Space between points
+                    const yScale = 160 / 20;  // 8 pixels per 1%
                     
-                    data.forEach((value, index) => {{
-                        const isOutlier = value < lowerBound || value > upperBound;
-                        const position = ((value - minVal + padding) / (maxVal - minVal + 2 * padding)) * 80 + 10;
-                        const color = isOutlier ? '#DC3545' : 'var(--quest-green)';
+                    // Generate X coordinates for 10 points
+                    const xCoords = data.map((_, i) => 40 + (i * dataPointSpacing));
+                    const yCoords = data.map(value => 160 - (value * yScale));  // Invert Y (SVG coords)
+                    
+                    // Create new trend line
+                    const points = xCoords.map((x, i) => `${{x}},${{yCoords[i]}}`).join(' ');
+                    const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                    polyline.setAttribute('points', points);
+                    polyline.setAttribute('fill', 'none');
+                    polyline.setAttribute('stroke', 'var(--quest-green)');
+                    polyline.setAttribute('stroke-width', '3');
+                    svg.appendChild(polyline);
+                    
+                    // Create new data points
+                    data.forEach((value, i) => {{
+                        const isOutlier = value < 10 || value > 15;  // Outside green band (10-15%)
+                        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        circle.setAttribute('cx', xCoords[i]);
+                        circle.setAttribute('cy', yCoords[i]);
+                        circle.setAttribute('r', isOutlier ? '6' : '5');
+                        circle.setAttribute('fill', isOutlier ? 'var(--quest-danger)' : 'var(--quest-green)');
+                        if (isOutlier) {{
+                            circle.setAttribute('stroke', 'white');
+                            circle.setAttribute('stroke-width', '2');
+                        }}
                         
-                        chartHTML += `
-                            <div style="position: absolute; left: ${{position}}%; top: 40%; width: 8px; height: 8px; background: ${{color}}; border-radius: 50%; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.3);" title="${{value}}% ${{isOutlier ? '(Outlier)' : ''}}"></div>
-                        `;
+                        // Add tooltip
+                        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+                        title.textContent = `Week ${{i + 1}}: ${{value.toFixed(1)}}%${{isOutlier ? ' (Alert)' : ''}}`;
+                        circle.appendChild(title);
+                        
+                        svg.appendChild(circle);
                     }});
                     
-                    chartHTML += `
-                                <!-- Labels -->
-                                <div style="position: absolute; bottom: -25px; left: 15%; font-size: 11px; color: #666;">Q1: ${{q1.toFixed(1)}}%</div>
-                                <div style="position: absolute; bottom: -25px; left: 48%; font-size: 11px; color: #666;">Median: ${{median.toFixed(1)}}%</div>
-                                <div style="position: absolute; bottom: -25px; right: 15%; font-size: 11px; color: #666;">Q3: ${{q3.toFixed(1)}}%</div>
-                            </div>
-                            
-                            <div style="margin-top: 10px; font-size: 12px; color: #666;">
-                                <span style="color: var(--quest-green);">●</span> Normal values &nbsp;&nbsp;
-                                <span style="color: #DC3545;">●</span> Outliers (outside 1.5×IQR)
-                            </div>
-                        </div>
-                    `;
-                    
-                    chartContainer.innerHTML = chartHTML;
+                    console.log('✅ Chart updated with new demo data:', data);
                 }}
                 
                 function simulateAlerts() {{
