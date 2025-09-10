@@ -1,0 +1,257 @@
+ 
+Lab QA IQR Monitoring — POC Requirements (Replit)
+
+0) Goal & Scope
+
+Build a small web app that ingests lab test results, harmonizes codes, aggregates weekly stats per lab, computes expected ranges using an IQR rule, visualizes trends with bands, and generates alerts when current values fall outside the expected range.
+The POC must be data-source agnostic (CSV now; warehouse later) and ship with synthetic demo data.
+ 
+1) Tech Stack (POC on Replit)
+•	Backend: Python 3.11, FastAPI (REST + server-rendered pages via Jinja/HTMX)
+•	Data engine: DuckDB (single file data/labqa.duckdb), pandas for small ops
+o	Rationale: DuckDB is SQL, fast, and easy to swap for Snowflake later.
+•	Scheduler: APScheduler (in-process)
+•	Auth (POC): simple shared admin key via env var (no PHI in POC)
+•	Frontend: TailwindCSS + HTMX, Chart.js (line, band fill, heatmap via matrix plugin)
+•	Alerts: Slack Incoming Webhook (env var) + console/email (SMTP optional)
+•	Packaging: single Replit repo; .env for secrets; requirements.txt
+
+Optional stretch: add “Pandas API on Spark” or real PySpark behind the same repository interface; not required for the POC.
+ 
+2) Core Data Model (tables & columns)
+
+2.1 Staging (raw)
+
+stg_results — row = one test result
+column	type	notes
+lab_system_acn	TEXT	lab/system identifier
+lab_name_raw	TEXT	free-text, pre-normalization
+order_code	TEXT	local code
+result_name	TEXT	e.g., “BUPRENORPHINE”
+loinc_code	TEXT	optional
+result_value	TEXT	numeric or categorical; we’ll parse
+result_flag	TEXT	POS/NEG/EQUIV/UNINT/…
+result_date	DATE	
+ref_test_map — mapping variations → canonical
+column	type	notes
+pattern	TEXT	regex or exact
+canonical_test	TEXT	e.g., BUPRENORPHINE
+loinc_code	TEXT	optional
+notes	TEXT	
+ref_lab_map — lab name cleanup rules
+column	type	notes
+pattern	TEXT	regex; e.g., (?i)OAC$
+canonical_lab	TEXT	e.g., “Eric”
+2.2 Curated facts
+
+fact_weekly_lab_metrics — grain = lab_id, canonical_test, week_start
+column	type	notes
+lab_id	TEXT	canonical_lab
+canonical_test	TEXT	mapped name
+week_start	DATE	ISO week start (Mon)
+total_count	INTEGER	
+positive_count	INTEGER	
+negative_count	INTEGER	
+equivocal_count	INTEGER	
+uninterpreted_count	INTEGER	
+positivity_rate	DOUBLE	positive/total clipped [0,1]
+equivocal_rate	DOUBLE	equivocal/total clipped [0,1]
+updated_at	TIMESTAMP	ETL stamp
+fact_weekly_expected_ranges — rolling window stats
+column	type	notes
+lab_id	TEXT	
+canonical_test	TEXT	
+week_start	DATE	anchor week
+q1	DOUBLE	25th percentile over last N weeks
+q3	DOUBLE	75th percentile
+iqr	DOUBLE	q3 - q1
+exp_range_l	DOUBLE	max(q1 - 1.5*iqr*m_iqr, 0)
+exp_range_h	DOUBLE	min(q3 + 1.5*iqr*m_iqr, 1)
+window_weeks	INTEGER	default 24 or 52
+m_iqr	DOUBLE	default 2.0
+metric	TEXT	“positivity_rate” (extensible)
+fact_weekly_flags — exceedance records
+column	type	notes
+lab_id	TEXT	
+canonical_test	TEXT	
+week_start	DATE	
+metric	TEXT	
+value	DOUBLE	observed
+exp_range_l	DOUBLE	
+exp_range_h	DOUBLE	
+deviation_pct_points	DOUBLE	value - nearest bound
+severity	TEXT	“warn”/“critical” rules
+created_at	TIMESTAMP	
+All curated tables are what Looker/Snowflake will eventually read in production.
+ 
+3) Functional Requirements
+
+FR-1 Ingest
+•	Upload CSV files (drag-drop UI and REST /api/upload).
+•	Parse to stg_results. Basic dtype coercion, date parse, null handling.
+•	Provide a synthetic data generator (button + /api/generate-demo) that creates 18–24 months of data for 3–6 labs and 3 tests.
+
+FR-2 Harmonize & Normalize
+•	Apply ref_lab_map patterns to produce canonical lab name (lab_id).
+•	Apply ref_test_map to produce canonical_test.
+•	Preserve raw columns for audit.
+
+FR-3 Aggregate Weekly
+•	Build fact_weekly_lab_metrics via SQL:
+o	Group by lab_id, canonical_test, week_start.
+o	Compute counts and rates (positivity_rate, equivocal_rate).
+o	Clip rates to [0,1]; guard total_count=0.
+
+FR-4 Expected Ranges (IQR bands)
+•	Rolling window: default last 24 months (configurable).
+•	For each (lab_id, canonical_test, week), compute Q1, Q3, IQR over prior window_weeks values of positivity_rate (or chosen metric).
+•	Bounds: Q1 ± 1.5 * IQR * m_iqr (default m_iqr=2.0) and clip to [0,1].
+•	Persist to fact_weekly_expected_ranges.
+
+FR-5 Flagging & Alerts
+•	A record is out-of-range if current value < exp_range_l or > exp_range_h.
+•	Write flagged rows to fact_weekly_flags with deviation and severity:
+o	warn: exceeds by ≤ 1 percentage point
+o	critical: exceeds by > 1 percentage point (configurable)
+•	Alert sink: Slack webhook (JSON message), plus on-screen banner; optional SMTP email.
+•	Deduplicate alerts per (lab, test, week, metric).
+
+FR-6 UI / Dashboard
+•	Home: summary KPIs (# labs, # tests, % out-of-range this week).
+•	Trend page: select Lab + Test → line chart of rate over time with shaded expected band. Hover shows (value, L, H).
+•	Heatmap: labs down, weeks across, color by positivity_rate; red outline when flagged.
+•	Flags table: filterable and downloadable CSV; links drill into trend page.
+•	Admin: upload data, edit mapping tables, run ETL, manage webhooks.
+
+FR-7 Scheduling
+•	APScheduler job runs nightly at 02:00 UTC (configurable):
+1.	fetch/import new CSV from data/inbox/
+2.	harmonize → aggregate → compute bands → flag & alert
+
+FR-8 Configuration
+•	config.yaml keys:
+o	window_weeks: 104 (≈24 months of weekly values)
+o	m_iqr: 2.0
+o	metrics: ["positivity_rate"]
+o	severity_thresholds: { warn: 0.01, critical: 0.02 }
+o	slack_webhook_url, smtp_*, admin_key
+o	demo_generator: { labs: 5, tests: ["BUPRENORPHINE","RPR","PHAGO"] }
+
+FR-9 Audit & Reproducibility
+•	Every ETL run writes a row to etl_log (job_id, started_at, ended_at, row_counts, params).
+•	Store the exact SQL used for aggregation in etl_log.sql_text.
+ 
+4) Non-Functional Requirements
+•	Security (POC): No PHI; synthetic data only. Admin actions require X-ADMIN-KEY header or login page with shared secret.
+•	Performance: POC should handle ≥ 2M staged rows and render charts under 2s with DuckDB.
+•	Portability: All logic in Python/SQL; swapping to Snowflake/Databricks requires only a repository change and minor SQL dialect updates.
+•	Observability: Structured logging (uvicorn, app loggers); error traces in UI “Admin → Logs”.
+ 
+5) API Endpoints (FastAPI)
+POST   /api/upload                # multipart CSV → stg_results
+POST   /api/generate-demo         # create synthetic dataset
+POST   /api/run-etl               # run full pipeline now
+GET    /api/metrics/weekly        # list weekly metrics (filters: lab, test, date range)
+GET    /api/flags                 # list flags (filters)
+GET    /api/bands                 # expected ranges (filters)
+GET    /healthz                   # liveness
+Example response /api/flags
+[
+  {
+    "lab_id": "Lab3",
+    "canonical_test": "RPR",
+    "week_start": "2025-04-07",
+    "metric": "positivity_rate",
+    "value": 0.326,
+    "exp_range_l": 0.009,
+    "exp_range_h": 0.099,
+    "deviation_pct_points": 0.227,
+    "severity": "critical"
+  }
+]
+ 
+6) ETL Algorithm (succinct)
+1.	Stage: load CSV → stg_results.
+2.	Normalize labs/tests: apply regex maps to create lab_id, canonical_test.
+3.	Weekly aggregate:
+INSERT OR REPLACE INTO fact_weekly_lab_metrics
+SELECT
+  lab_id,
+  canonical_test,
+  date_trunc('week', result_date) AS week_start,
+  COUNT(*) AS total_count,
+  SUM(result_flag='POS') AS positive_count,
+  SUM(result_flag='NEG') AS negative_count,
+  SUM(result_flag='EQUIV') AS equivocal_count,
+  SUM(result_flag='UNINT') AS uninterpreted_count,
+  CAST(SUM(result_flag='POS') AS DOUBLE)/NULLIF(COUNT(*),0) AS positivity_rate,
+  CAST(SUM(result_flag='EQUIV') AS DOUBLE)/NULLIF(COUNT(*),0) AS equivocal_rate,
+  now() AS updated_at
+FROM stg_results
+GROUP BY 1,2,3;
+3.	
+4.	Compute bands: for each (lab,test,week) compute rolling Q1/Q3/IQR over prior window_weeks of the selected metric (DuckDB window + quantile_cont).
+5.	Flag: compare current value vs bounds; write to fact_weekly_flags.
+6.	Alert: group critical flags by lab/test; send Slack message with links.
+ 
+7) UI Specifications
+
+7.1 Trend Chart
+•	Inputs: lab_id, test
+•	Chart.js line for metric; band drawn using two datasets (exp_range_l, exp_range_h) with fill between.
+•	Tooltip: date, value, L/H, deviation.
+
+7.2 Heatmap
+•	Matrix where cell = (lab, week), value = rate, red border if flagged.
+•	Filters: month, test.
+
+7.3 Flags Table
+•	Columns: Month, Test, Lab, Rate, Expected L/H, % points beyond, Severity.
+•	Sort by severity/absolute deviation. CSV export.
+ 
+8) Acceptance Criteria
+1.	Uploading the provided demo CSV and clicking Run ETL produces:
+o	≥ 1 line chart with a shaded band.
+o	≥ 1 flagged exceedance visible in the Flags table.
+2.	Slack alert posts within 5 seconds of ETL completion when a critical flag exists.
+3.	Changing m_iqr or window_weeks in config.yaml and re-running ETL updates bands and flags accordingly.
+4.	API endpoints return JSON matching the schemas above and are covered by at least basic tests.
+ 
+9) Migration Path (production alignment)
+•	Replace DuckDB with Snowflake/Oracle CLDS: keep the same table schemas; move ETL to Databricks/PySpark or Snowflake Tasks.
+•	Looker: point the model to fact_weekly_lab_metrics, fact_weekly_expected_ranges, fact_weekly_flags. (We already designed these to be “Looker-ready.”)
+•	Auth: swap admin key for OIDC (Okta/Azure AD) and add row-level permissions (lab/system).
+ 
+10) Project Structure
+/app
+  main.py                # FastAPI app
+  etl.py                 # pipeline steps
+  bands.py               # IQR computations
+  models.sql             # DDL for DuckDB tables
+  seed_demo.py           # synthetic data generator
+  alerts.py              # Slack/Email
+  config.yaml            # tunables
+  /templates             # Jinja (home, trend, heatmap, flags, admin)
+  /static                # Tailwind, JS
+/data
+  labqa.duckdb
+  inbox/                 # drop CSVs here
+/tests
+  test_api.py
+  test_etl.py
+.env
+requirements.txt
+ 
+11) Security & Compliance (POC)
+•	Use synthetic data only; no PHI/PII.
+•	All secrets in .env; never commit to repo.
+•	Log aggregation counts only; no patient identifiers.
+ 
+12) Deliverables (from Replit dev)
+•	Running Replit URL with admin page and demo data loaded.
+•	Repo with code, README.md (setup + screenshots), and Postman collection for APIs.
+•	Minimal test suite passing on Replit.
+•	(Optional) LookML stub pointing at the three curated tables.
+ 
+If you want, I can also drop in a starter models.sql (DuckDB DDL) and a synthetic data generator spec you can hand straight to the dev.
+
