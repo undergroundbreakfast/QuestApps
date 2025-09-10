@@ -493,100 +493,139 @@ def create_wsgi_app():
                 </div>
                 
                 <script>
-                // Global functions for buttons (defined immediately)
                 function generateDemoData() {{
+                    console.log("Generate Demo Data clicked");
+                    
                     // Generate 10 data points: 8 within green band (10-15%), 2 outliers
-                    const greenBandData = [
-                        10.2, 11.5, 12.3, 12.8, 13.1, 13.6, 14.2, 14.8  // 8 points in green band
-                    ];
-                    const outliers = [7.5, 18.2];  // 2 outliers: one below, one above
-                    const allData = [...greenBandData, ...outliers];
+                    var greenBandData = [10.2, 11.5, 12.3, 12.8, 13.1, 13.6, 14.2, 14.8];
+                    var outliers = [7.5, 18.2];
+                    var allData = greenBandData.concat(outliers);
                     
                     // Update the existing trend chart
                     updateTrendChart(allData);
                     
                     // Show success message
-                    const demoAlert = document.getElementById('demo-alert');
+                    var demoAlert = document.getElementById("demo-alert");
                     if (demoAlert) {{
-                        const normalCount = greenBandData.length;
-                        const outlierCount = outliers.length;
+                        var normalCount = greenBandData.length;
+                        var outlierCount = outliers.length;
                         demoAlert.innerHTML = 
-                            '<div class="alert alert-success" role="alert">' +
-                                '<strong>✅ Demo Data Generated!</strong><br>' +
-                                'Updated Positivity Rate Trend with 10 new data points:<br>' +
-                                '• ' + normalCount + ' points within expected range (10-15%)<br>' +
-                                '• ' + outlierCount + ' outliers detected: ' + outliers.join('%, ') + '%<br>' +
-                                '• Chart regenerated with IQR analysis' +
-                            '</div>';
-                        setTimeout(() => {{
-                            demoAlert.innerHTML = '';
+                            "<div class=\\"alert alert-success\\" role=\\"alert\\">" +
+                                "<strong>✅ Demo Data Generated!</strong><br>" +
+                                "Updated Positivity Rate Trend with 10 new data points:<br>" +
+                                "• " + normalCount + " points within expected range (10-15%)<br>" +
+                                "• " + outlierCount + " outliers detected: " + outliers.join("%, ") + "%<br>" +
+                                "• Chart regenerated with IQR analysis" +
+                            "</div>";
+                        setTimeout(function() {{
+                            demoAlert.innerHTML = "";
                         }}, 5000);
                     }}
                 }}
                 
                 function updateTrendChart(data) {{
+                    console.log("Updating chart with data:", data);
+                    
                     // Find the existing SVG chart
-                    const svg = document.querySelector('.chart-container svg');
-                    if (!svg) return;
+                    var svg = document.querySelector(".chart-container svg");
+                    if (!svg) {{
+                        console.error("SVG chart not found");
+                        return;
+                    }}
                     
                     // Clear existing trend line and data points
-                    const existingPolyline = svg.querySelector('polyline');
-                    const existingCircles = svg.querySelectorAll('circle');
+                    var existingPolyline = svg.querySelector("polyline");
+                    var existingCircles = svg.querySelectorAll("circle");
                     if (existingPolyline) existingPolyline.remove();
-                    existingCircles.forEach(circle => circle.remove());
+                    for (var j = 0; j < existingCircles.length; j++) {{
+                        existingCircles[j].remove();
+                    }}
                     
                     // Chart dimensions and scale (Y-axis: 0-20%, SVG height: 160px)
-                    const chartWidth = svg.clientWidth || 500;
-                    const dataPointSpacing = (chartWidth - 80) / (data.length - 1);  // Space between points
-                    const yScale = 160 / 20;  // 8 pixels per 1%
+                    var chartWidth = svg.clientWidth || 500;
+                    var dataPointSpacing = (chartWidth - 80) / (data.length - 1);
+                    var yScale = 160 / 20; // 8 pixels per 1%
                     
-                    // Generate X coordinates for 10 points
-                    const xCoords = data.map((_, i) => 40 + (i * dataPointSpacing));
-                    const yCoords = data.map(value => 160 - (value * yScale));  // Invert Y (SVG coords)
+                    // Generate coordinates
+                    var xCoords = [];
+                    var yCoords = [];
+                    for (var i = 0; i < data.length; i++) {{
+                        xCoords.push(40 + (i * dataPointSpacing));
+                        yCoords.push(160 - (data[i] * yScale)); // Invert Y (SVG coords)
+                    }}
                     
                     // Create new trend line
-                    const points = xCoords.map((x, i) => `${{x}},${{yCoords[i]}}`).join(' ');
-                    const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-                    polyline.setAttribute('points', points);
-                    polyline.setAttribute('fill', 'none');
-                    polyline.setAttribute('stroke', 'var(--quest-green)');
-                    polyline.setAttribute('stroke-width', '3');
+                    var points = "";
+                    for (var k = 0; k < xCoords.length; k++) {{
+                        points += xCoords[k] + "," + yCoords[k];
+                        if (k < xCoords.length - 1) points += " ";
+                    }}
+                    
+                    var polyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+                    polyline.setAttribute("points", points);
+                    polyline.setAttribute("fill", "none");
+                    polyline.setAttribute("stroke", "var(--quest-green)");
+                    polyline.setAttribute("stroke-width", "3");
                     svg.appendChild(polyline);
                     
                     // Create new data points
-                    data.forEach((value, i) => {{
-                        const isOutlier = value < 10 || value > 15;  // Outside green band (10-15%)
-                        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                        circle.setAttribute('cx', xCoords[i]);
-                        circle.setAttribute('cy', yCoords[i]);
-                        circle.setAttribute('r', isOutlier ? '6' : '5');
-                        circle.setAttribute('fill', isOutlier ? 'var(--quest-danger)' : 'var(--quest-green)');
+                    for (var m = 0; m < data.length; m++) {{
+                        var value = data[m];
+                        var isOutlier = value < 10 || value > 15;
+                        
+                        var circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                        circle.setAttribute("cx", xCoords[m]);
+                        circle.setAttribute("cy", yCoords[m]);
+                        circle.setAttribute("r", isOutlier ? "6" : "5");
+                        circle.setAttribute("fill", isOutlier ? "var(--quest-danger)" : "var(--quest-green)");
                         if (isOutlier) {{
-                            circle.setAttribute('stroke', 'white');
-                            circle.setAttribute('stroke-width', '2');
+                            circle.setAttribute("stroke", "white");
+                            circle.setAttribute("stroke-width", "2");
                         }}
                         
                         // Add tooltip
-                        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-                        title.textContent = `Week ${{i + 1}}: ${{value.toFixed(1)}}%${{isOutlier ? ' (Alert)' : ''}}`;
+                        var title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                        title.textContent = "Week " + (m + 1) + ": " + value.toFixed(1) + "%" + (isOutlier ? " (Alert)" : "");
                         circle.appendChild(title);
                         
                         svg.appendChild(circle);
-                    }});
+                    }}
                     
-                    console.log('✅ Chart updated with new demo data:', data);
+                    console.log("✅ Chart updated successfully");
                 }}
                 
                 function simulateAlerts() {{
-                    alert('📢 Slack alert simulation completed!\\n\\nSimulated notification:\\n• Channel: #lab-quality-alerts\\n• Lab: Lab3, Test: BUPRENORPHINE\\n• Deviation: +22.8 percentage points\\n• Status: Critical');
-                    console.log('🚀 SLACK ALERT SIMULATION');
-                    console.log('Channel: #lab-quality-alerts');
-                    console.log('Message: Critical quality deviation detected');
-                    console.log('Lab: Lab3, Test: BUPRENORPHINE');
-                    console.log('Deviation: +22.8 percentage points');
+                    console.log("Simulate Alerts clicked");
+                    console.log("🚀 SLACK ALERT SIMULATION");
+                    
+                    // Show alert with fallback for test environments
+                    try {{
+                        alert("📢 Slack alert simulation completed!\\n\\nSimulated notification:\\n• Channel: #lab-quality-alerts\\n• Lab: Lab3, Test: BUPRENORPHINE\\n• Deviation: +22.8 percentage points\\n• Status: Critical");
+                        console.log("Alert dialog displayed successfully");
+                    }} catch (error) {{
+                        console.error("Alert failed:", error);
+                        // Fallback: show in demo-alert div
+                        var demoAlert = document.getElementById("demo-alert");
+                        if (demoAlert) {{
+                            demoAlert.innerHTML = 
+                                "<div class=\\"alert alert-info\\" role=\\"alert\\">" +
+                                    "<strong>📢 Slack Alert Simulation</strong><br>" +
+                                    "Simulated notification:<br>" +
+                                    "• Channel: #lab-quality-alerts<br>" +
+                                    "• Lab: Lab3, Test: BUPRENORPHINE<br>" +
+                                    "• Deviation: +22.8 percentage points<br>" +
+                                    "• Status: Critical" +
+                                "</div>";
+                            setTimeout(function() {{
+                                demoAlert.innerHTML = "";
+                            }}, 5000);
+                        }}
+                    }}
+                    
+                    console.log("Alert simulation completed");
                 }}
                 
-                console.log('Lab QA Dashboard loaded successfully with visual charts');
+                console.log("Lab QA Dashboard scripts loaded successfully");
                 </script>
             </body>
             </html>
