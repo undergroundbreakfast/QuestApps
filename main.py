@@ -68,85 +68,119 @@ def create_wsgi_app():
                 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap" rel="stylesheet">
                 <style>
                     :root {{
-                        --quest-blue: #0066CC;
-                        --quest-dark-blue: #004499;
-                        --quest-light-blue: #E6F3FF;
-                        --quest-gray: #F8F9FA;
-                        --quest-dark-gray: #6C757D;
-                        --quest-success: #28A745;
+                        --quest-green: #78B946;
+                        --quest-dark-green: #5B8A34;
+                        --quest-light-green: #F0F8E8;
+                        --quest-text-gray: #666666;
+                        --quest-light-gray: #F8F9FA;
+                        --quest-border-gray: #E5E5E5;
+                        --quest-success: #78B946;
                         --quest-warning: #FFC107;
                         --quest-danger: #DC3545;
                     }}
                     
                     body {{ 
-                        background-color: var(--quest-gray); 
+                        background-color: white; 
                         font-family: 'Source Sans Pro', sans-serif;
                         color: #333;
                     }}
                     
                     .quest-header {{
-                        background: linear-gradient(135deg, var(--quest-blue) 0%, var(--quest-dark-blue) 100%);
-                        color: white;
-                        padding: 15px 30px;
-                        box-shadow: 0 2px 10px rgba(0,102,204,0.2);
+                        background: white;
+                        border-bottom: 1px solid var(--quest-border-gray);
+                        padding: 12px 30px;
+                        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
                     }}
                     
                     .quest-logo {{
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                    }}
+                    
+                    .quest-logo-icon {{
+                        width: 40px;
+                        height: 40px;
+                        background: linear-gradient(135deg, var(--quest-green) 0%, var(--quest-dark-green) 100%);
+                        border-radius: 50%;
+                        position: relative;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }}
+                    
+                    .quest-logo-icon::before {{
+                        content: '';
+                        width: 20px;
+                        height: 20px;
+                        border: 3px solid white;
+                        border-radius: 50%;
+                        border-left: 3px solid transparent;
+                        border-bottom: 3px solid transparent;
+                    }}
+                    
+                    .quest-logo-text {{
+                        color: var(--quest-green);
                         font-size: 24px;
                         font-weight: 700;
-                        letter-spacing: -0.5px;
+                        line-height: 1;
+                    }}
+                    
+                    .quest-logo-sub {{
+                        color: var(--quest-text-gray);
+                        font-size: 16px;
+                        font-weight: 400;
                     }}
                     
                     .quest-tagline {{
-                        font-size: 14px;
-                        opacity: 0.9;
+                        font-size: 12px;
+                        color: var(--quest-text-gray);
                         margin-top: 2px;
                     }}
                     
                     .sidebar {{ 
                         width: 280px; 
                         position: fixed; 
-                        height: calc(100vh - 80px);
-                        top: 80px;
-                        background: white; 
+                        height: calc(100vh - 70px);
+                        top: 70px;
+                        background: var(--quest-light-gray); 
                         padding: 25px;
-                        border-right: 1px solid #E0E6ED;
-                        box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+                        border-right: 1px solid var(--quest-border-gray);
                     }}
                     
                     .main-content {{ 
                         margin-left: 280px; 
                         padding: 30px;
-                        margin-top: 80px;
+                        margin-top: 70px;
+                        background: white;
                     }}
                     
                     .quest-card {{ 
                         background: white; 
-                        border: 1px solid #E0E6ED; 
-                        border-radius: 12px; 
+                        border: 1px solid var(--quest-border-gray); 
+                        border-radius: 8px; 
                         padding: 25px; 
                         margin-bottom: 25px;
-                        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
                         transition: box-shadow 0.3s ease;
                     }}
                     
                     .quest-card:hover {{
-                        box-shadow: 0 4px 20px rgba(0,102,204,0.1);
+                        box-shadow: 0 2px 8px rgba(120, 185, 70, 0.15);
                     }}
                     
                     .nav-link {{
-                        color: var(--quest-dark-gray) !important;
-                        padding: 12px 0 !important;
-                        border-bottom: 1px solid #F0F0F0;
+                        color: var(--quest-text-gray) !important;
+                        padding: 12px 15px !important;
+                        border-radius: 6px;
                         font-weight: 500;
                         transition: all 0.3s ease;
+                        margin-bottom: 2px;
                     }}
                     
                     .nav-link:hover, .nav-link.active {{
-                        color: var(--quest-blue) !important;
-                        background: var(--quest-light-blue) !important;
-                        border-radius: 8px;
-                        padding-left: 15px !important;
+                        color: var(--quest-green) !important;
+                        background: var(--quest-light-green) !important;
                     }}
                     
                     .stat-number {{
@@ -157,50 +191,50 @@ def create_wsgi_app():
                     
                     .stat-label {{
                         font-size: 0.9rem;
-                        color: var(--quest-dark-gray);
+                        color: var(--quest-text-gray);
                         font-weight: 500;
                         text-transform: uppercase;
                         letter-spacing: 0.5px;
                     }}
                     
                     .btn-quest {{
-                        background: var(--quest-blue);
+                        background: var(--quest-green);
                         border: none;
                         color: white;
-                        padding: 8px 16px;
+                        padding: 10px 20px;
                         border-radius: 6px;
                         font-weight: 600;
                         transition: all 0.3s ease;
                     }}
                     
                     .btn-quest:hover {{
-                        background: var(--quest-dark-blue);
+                        background: var(--quest-dark-green);
                         color: white;
                         transform: translateY(-1px);
-                        box-shadow: 0 4px 12px rgba(0,102,204,0.3);
+                        box-shadow: 0 4px 12px rgba(120, 185, 70, 0.3);
                     }}
                     
                     .alert-quest {{
-                        background: var(--quest-light-blue);
-                        border: 1px solid var(--quest-blue);
+                        background: var(--quest-light-green);
+                        border: 1px solid var(--quest-green);
                         border-radius: 8px;
-                        color: var(--quest-dark-blue);
+                        color: var(--quest-dark-green);
                     }}
                     
                     .chart-container {{
                         background: white;
                         border-radius: 8px;
                         padding: 20px;
-                        border: 1px solid #E0E6ED;
+                        border: 1px solid var(--quest-border-gray);
                     }}
                     
                     .poc-badge {{
                         background: var(--quest-warning);
                         color: #000;
-                        font-size: 12px;
+                        font-size: 11px;
                         font-weight: 600;
-                        padding: 4px 8px;
-                        border-radius: 4px;
+                        padding: 3px 8px;
+                        border-radius: 12px;
                         margin-left: 10px;
                     }}
                 </style>
@@ -209,22 +243,25 @@ def create_wsgi_app():
                 <!-- Quest Header -->
                 <div class="quest-header">
                     <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="quest-logo">
-                                Quest Diagnostics
-                                <span class="poc-badge">POC DEMO</span>
+                        <div class="quest-logo">
+                            <div class="quest-logo-icon"></div>
+                            <div>
+                                <div class="quest-logo-text">
+                                    Quest<span class="quest-logo-sub"> Diagnostics</span>
+                                    <span class="poc-badge">POC</span>
+                                </div>
+                                <div class="quest-tagline">Empowering better health with diagnostic insights</div>
                             </div>
-                            <div class="quest-tagline">Empowering better health with diagnostic insights</div>
                         </div>
                         <div class="text-end">
-                            <div style="font-size: 14px; opacity: 0.9;">Lab Quality Monitoring System</div>
-                            <div style="font-size: 12px; opacity: 0.7;">PostgreSQL Connected • IQR Analytics Active</div>
+                            <div style="font-size: 14px; color: var(--quest-text-gray); font-weight: 500;">Lab Quality Monitoring System</div>
+                            <div style="font-size: 12px; color: var(--quest-text-gray);">PostgreSQL Connected • IQR Analytics Active</div>
                         </div>
                     </div>
                 </div>
                 
                 <div class="sidebar">
-                    <h5 style="color: var(--quest-blue); font-weight: 700; margin-bottom: 25px;">Quality Dashboard</h5>
+                    <h5 style="color: var(--quest-green); font-weight: 700; margin-bottom: 25px;">Quality Dashboard</h5>
                     <nav class="nav flex-column">
                         <a class="nav-link active" href="/">📊 Overview</a>
                         <a class="nav-link" href="#trends">📈 Trend Analysis</a>
@@ -233,8 +270,8 @@ def create_wsgi_app():
                         <a class="nav-link" href="#admin">⚙️ Administration</a>
                     </nav>
                     
-                    <div class="mt-4 pt-4" style="border-top: 1px solid #E0E6ED;">
-                        <h6 style="color: var(--quest-dark-gray); font-weight: 600; margin-bottom: 15px;">Demo Functions</h6>
+                    <div class="mt-4 pt-4" style="border-top: 1px solid var(--quest-border-gray);">
+                        <h6 style="color: var(--quest-text-gray); font-weight: 600; margin-bottom: 15px;">Demo Functions</h6>
                         <button class="btn btn-quest btn-sm w-100 mb-2" onclick="generateDemoData()">
                             Generate Sample Data
                         </button>
@@ -247,8 +284,8 @@ def create_wsgi_app():
                 <div class="main-content">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
-                            <h2 style="color: var(--quest-blue); font-weight: 700; margin-bottom: 5px;">Laboratory Quality Monitoring</h2>
-                            <p style="color: var(--quest-dark-gray); margin: 0;">Real-time statistical analysis using IQR methodology</p>
+                            <h2 style="color: var(--quest-green); font-weight: 700; margin-bottom: 5px;">Laboratory Quality Monitoring</h2>
+                            <p style="color: var(--quest-text-gray); margin: 0;">Real-time statistical analysis using IQR methodology</p>
                         </div>
                         <span class="badge" style="background: var(--quest-success); font-size: 12px; padding: 8px 12px;">System Active</span>
                     </div>
@@ -256,10 +293,10 @@ def create_wsgi_app():
                     <div class="alert alert-quest mb-4">
                         <div class="row align-items-center">
                             <div class="col-md-8">
-                                <h5 style="color: var(--quest-dark-blue); font-weight: 600; margin-bottom: 8px;">
+                                <h5 style="color: var(--quest-dark-green); font-weight: 600; margin-bottom: 8px;">
                                     🏥 Quality Assurance Monitoring Platform
                                 </h5>
-                                <p class="mb-0" style="color: var(--quest-dark-blue);">
+                                <p class="mb-0" style="color: var(--quest-dark-green);">
                                     Advanced statistical analysis for laboratory test quality using Interquartile Range methodology
                                 </p>
                             </div>
@@ -267,11 +304,11 @@ def create_wsgi_app():
                                 <div class="row text-center">
                                     <div class="col-6">
                                         <div style="color: var(--quest-success); font-weight: 600;">Database</div>
-                                        <div style="font-size: 12px;">PostgreSQL</div>
+                                        <div style="font-size: 12px; color: var(--quest-text-gray);">PostgreSQL</div>
                                     </div>
                                     <div class="col-6">
                                         <div style="color: var(--quest-success); font-weight: 600;">Analytics</div>
-                                        <div style="font-size: 12px;">IQR Active</div>
+                                        <div style="font-size: 12px; color: var(--quest-text-gray);">IQR Active</div>
                                     </div>
                                 </div>
                             </div>
@@ -281,7 +318,7 @@ def create_wsgi_app():
                     <div class="row mb-4">
                         <div class="col-md-3">
                             <div class="quest-card text-center">
-                                <div class="stat-number" style="color: var(--quest-blue);">{total_labs}</div>
+                                <div class="stat-number" style="color: var(--quest-green);">{total_labs}</div>
                                 <div class="stat-label">Laboratory Partners</div>
                             </div>
                         </div>
@@ -299,7 +336,7 @@ def create_wsgi_app():
                         </div>
                         <div class="col-md-3">
                             <div class="quest-card text-center">
-                                <div class="stat-number" style="color: var(--quest-blue);">IQR</div>
+                                <div class="stat-number" style="color: var(--quest-green);">IQR</div>
                                 <div class="stat-label">Statistical Method</div>
                             </div>
                         </div>
@@ -308,42 +345,42 @@ def create_wsgi_app():
                     <div class="row">
                         <div class="col-md-8">
                             <div class="quest-card">
-                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">📈 Positivity Rate Trend Analysis</h5>
+                                <h5 style="color: var(--quest-green); font-weight: 600; margin-bottom: 20px;">📈 Positivity Rate Trend Analysis</h5>
                                 <div class="chart-container" style="height: 250px; position: relative;">
                                     <!-- Y-axis labels -->
-                                    <div style="position: absolute; left: 5px; top: 20px; font-size: 12px; color: var(--quest-dark-gray);">20%</div>
-                                    <div style="position: absolute; left: 5px; top: 60px; font-size: 12px; color: var(--quest-dark-gray);">15%</div>
-                                    <div style="position: absolute; left: 5px; top: 100px; font-size: 12px; color: var(--quest-dark-gray);">10%</div>
-                                    <div style="position: absolute; left: 5px; top: 140px; font-size: 12px; color: var(--quest-dark-gray);">5%</div>
-                                    <div style="position: absolute; left: 5px; top: 180px; font-size: 12px; color: var(--quest-dark-gray);">0%</div>
+                                    <div style="position: absolute; left: 5px; top: 20px; font-size: 12px; color: var(--quest-text-gray);">20%</div>
+                                    <div style="position: absolute; left: 5px; top: 60px; font-size: 12px; color: var(--quest-text-gray);">15%</div>
+                                    <div style="position: absolute; left: 5px; top: 100px; font-size: 12px; color: var(--quest-text-gray);">10%</div>
+                                    <div style="position: absolute; left: 5px; top: 140px; font-size: 12px; color: var(--quest-text-gray);">5%</div>
+                                    <div style="position: absolute; left: 5px; top: 180px; font-size: 12px; color: var(--quest-text-gray);">0%</div>
                                     
                                     <!-- Grid lines -->
                                     <svg style="width: 100%; height: 180px; margin-top: 20px;">
                                         <!-- Horizontal grid -->
-                                        <line x1="40" y1="40" x2="95%" y2="40" stroke="#E0E6ED" stroke-width="1" />
-                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="#E0E6ED" stroke-width="1" />
-                                        <line x1="40" y1="120" x2="95%" y2="120" stroke="#E0E6ED" stroke-width="1" />
-                                        <line x1="40" y1="160" x2="95%" y2="160" stroke="#E0E6ED" stroke-width="1" />
+                                        <line x1="40" y1="40" x2="95%" y2="40" stroke="var(--quest-border-gray)" stroke-width="1" />
+                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="var(--quest-border-gray)" stroke-width="1" />
+                                        <line x1="40" y1="120" x2="95%" y2="120" stroke="var(--quest-border-gray)" stroke-width="1" />
+                                        <line x1="40" y1="160" x2="95%" y2="160" stroke="var(--quest-border-gray)" stroke-width="1" />
                                         
                                         <!-- Expected range band -->
-                                        <rect x="40" y="60" width="85%" height="40" fill="rgba(0, 102, 204, 0.1)" />
+                                        <rect x="40" y="60" width="85%" height="40" fill="rgba(120, 185, 70, 0.1)" />
                                         <line x1="40" y1="80" x2="95%" y2="80" stroke="var(--quest-success)" stroke-width="2" stroke-dasharray="5,5" />
                                         
                                         <!-- Trend line -->
                                         <polyline points="40,120 120,100 200,110 280,60 360,80 440,100" 
-                                                 fill="none" stroke="var(--quest-blue)" stroke-width="3" />
+                                                 fill="none" stroke="var(--quest-green)" stroke-width="3" />
                                         
                                         <!-- Data points -->
-                                        <circle cx="40" cy="120" r="5" fill="var(--quest-blue)" />
-                                        <circle cx="120" cy="100" r="5" fill="var(--quest-blue)" />
-                                        <circle cx="200" cy="110" r="5" fill="var(--quest-blue)" />
+                                        <circle cx="40" cy="120" r="5" fill="var(--quest-green)" />
+                                        <circle cx="120" cy="100" r="5" fill="var(--quest-green)" />
+                                        <circle cx="200" cy="110" r="5" fill="var(--quest-green)" />
                                         <circle cx="280" cy="60" r="6" fill="var(--quest-danger)" stroke="white" stroke-width="2" />
-                                        <circle cx="360" cy="80" r="5" fill="var(--quest-blue)" />
-                                        <circle cx="440" cy="100" r="5" fill="var(--quest-blue)" />
+                                        <circle cx="360" cy="80" r="5" fill="var(--quest-green)" />
+                                        <circle cx="440" cy="100" r="5" fill="var(--quest-green)" />
                                     </svg>
                                     
                                     <!-- X-axis labels -->
-                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 12px; color: var(--quest-dark-gray); font-weight: 500;">
+                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 12px; color: var(--quest-text-gray); font-weight: 500;">
                                         <span>Week 1</span>
                                         <span>Week 2</span>
                                         <span>Week 3</span>
@@ -354,7 +391,7 @@ def create_wsgi_app():
                                     
                                     <!-- Legend -->
                                     <div style="position: absolute; top: 10px; right: 20px; font-size: 12px;">
-                                        <div style="color: var(--quest-blue); font-weight: 500;">● Observed Values</div>
+                                        <div style="color: var(--quest-green); font-weight: 500;">● Observed Values</div>
                                         <div style="color: var(--quest-success); margin-top: 5px; font-weight: 500;">⚬ Expected Range</div>
                                         <div style="color: var(--quest-danger); margin-top: 5px; font-weight: 500;">● Quality Alert</div>
                                     </div>
@@ -363,7 +400,7 @@ def create_wsgi_app():
                         </div>
                         <div class="col-md-4">
                             <div class="quest-card">
-                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">⚠️ Quality Alert Summary</h5>
+                                <h5 style="color: var(--quest-green); font-weight: 600; margin-bottom: 20px;">⚠️ Quality Alert Summary</h5>
                                 <div id="flagsList">
                                     <div class="alert alert-warning py-2 mb-2">
                                         <small><strong>Lab1</strong> - COCAINE<br>
@@ -384,7 +421,7 @@ def create_wsgi_app():
                     <div class="row mt-4">
                         <div class="col-12">
                             <div class="quest-card">
-                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">🔥 Laboratory Performance Dashboard</h5>
+                                <h5 style="color: var(--quest-green); font-weight: 600; margin-bottom: 20px;">🔥 Laboratory Performance Dashboard</h5>
                                 <div class="chart-container" style="height: 250px;">
                                     <div style="display: flex; justify-content: space-around; align-items: end; height: 180px; margin-top: 20px;">
                                         <!-- Lab performance bars -->
@@ -392,7 +429,7 @@ def create_wsgi_app():
                                             <div style="width: 80px; height: 60px; background: var(--quest-success); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);">
                                                 <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">12%</span>
                                             </div>
-                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner A</div>
+                                            <div style="color: var(--quest-text-gray); font-size: 14px; font-weight: 600;">Lab Partner A</div>
                                             <div style="color: var(--quest-success); font-size: 12px; font-weight: 500;">Within Range</div>
                                         </div>
                                         
@@ -400,7 +437,7 @@ def create_wsgi_app():
                                             <div style="width: 80px; height: 90px; background: var(--quest-danger); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);">
                                                 <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">18%</span>
                                             </div>
-                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner B</div>
+                                            <div style="color: var(--quest-text-gray); font-size: 14px; font-weight: 600;">Lab Partner B</div>
                                             <div style="color: var(--quest-danger); font-size: 12px; font-weight: 500;">Critical Alert</div>
                                         </div>
                                         
@@ -408,7 +445,7 @@ def create_wsgi_app():
                                             <div style="width: 80px; height: 75px; background: var(--quest-warning); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);">
                                                 <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">15%</span>
                                             </div>
-                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner C</div>
+                                            <div style="color: var(--quest-text-gray); font-size: 14px; font-weight: 600;">Lab Partner C</div>
                                             <div style="color: var(--quest-warning); font-size: 12px; font-weight: 500;">Monitor Closely</div>
                                         </div>
                                         
@@ -416,7 +453,7 @@ def create_wsgi_app():
                                             <div style="width: 80px; height: 45px; background: var(--quest-success); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);">
                                                 <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">9%</span>
                                             </div>
-                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner D</div>
+                                            <div style="color: var(--quest-text-gray); font-size: 14px; font-weight: 600;">Lab Partner D</div>
                                             <div style="color: var(--quest-success); font-size: 12px; font-weight: 500;">Optimal Range</div>
                                         </div>
                                     </div>
@@ -435,11 +472,11 @@ def create_wsgi_app():
                     <div class="row mt-4">
                         <div class="col-12">
                             <div class="quest-card">
-                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">🛠️ System Capabilities Overview</h5>
+                                <h5 style="color: var(--quest-green); font-weight: 600; margin-bottom: 20px;">🛠️ System Capabilities Overview</h5>
                                 <div class="row">
                                     <div class="col-md-6">
                                         <h6 style="color: var(--quest-success); font-weight: 600;">✅ Active Features:</h6>
-                                        <ul style="color: var(--quest-dark-gray); line-height: 1.8;">
+                                        <ul style="color: var(--quest-text-gray); line-height: 1.8;">
                                             <li>Enterprise PostgreSQL database integration</li>
                                             <li>Advanced IQR-based statistical analysis</li>
                                             <li>Real-time automated quality flagging</li>
@@ -450,14 +487,14 @@ def create_wsgi_app():
                                     </div>
                                     <div class="col-md-6">
                                         <h6 style="color: var(--quest-warning); font-weight: 600;">🚧 POC Environment Notes:</h6>
-                                        <ul style="color: var(--quest-dark-gray); line-height: 1.8;">
+                                        <ul style="color: var(--quest-text-gray); line-height: 1.8;">
                                             <li>Demonstration data and visualizations</li>
                                             <li>Prototype user interface</li>
                                             <li>Simulated notification workflows</li>
                                             <li>Development environment deployment</li>
                                         </ul>
-                                        <div class="mt-3 p-3" style="background: var(--quest-light-blue); border-radius: 6px;">
-                                            <small style="color: var(--quest-dark-blue); font-weight: 500;">
+                                        <div class="mt-3 p-3" style="background: var(--quest-light-green); border-radius: 6px;">
+                                            <small style="color: var(--quest-dark-green); font-weight: 500;">
                                                 This proof-of-concept demonstrates core functionality ready for Quest Diagnostics production environment integration.
                                             </small>
                                         </div>
