@@ -135,10 +135,10 @@ CREATE INDEX IF NOT EXISTS idx_etl_log_started
 -- Create views for common queries
 CREATE OR REPLACE VIEW v_current_week_summary AS
 SELECT 
-    lab_id,
-    canonical_test,
-    total_count,
-    positivity_rate,
+    m.lab_id,
+    m.canonical_test,
+    m.total_count,
+    m.positivity_rate,
     CASE 
         WHEN f.severity IS NOT NULL THEN f.severity 
         ELSE 'normal' 
@@ -150,7 +150,7 @@ LEFT JOIN fact_weekly_flags f ON (
     m.canonical_test = f.canonical_test AND 
     m.week_start = f.week_start
 )
-WHERE m.week_start = date_trunc('week', CURRENT_DATE);
+WHERE m.week_start = date_trunc('week', CURRENT_DATE)::DATE;
 
 CREATE OR REPLACE VIEW v_lab_test_latest AS
 SELECT DISTINCT
@@ -173,16 +173,8 @@ WHERE f.severity = 'critical'
   AND f.created_at >= CURRENT_DATE - INTERVAL '7 days'
 ORDER BY f.created_at DESC, ABS(f.deviation_pct_points) DESC;
 
--- Functions for common calculations
-CREATE OR REPLACE FUNCTION get_week_start(input_date DATE) 
-RETURNS DATE AS $$
-    SELECT date_trunc('week', input_date)::DATE
-$$;
-
-CREATE OR REPLACE FUNCTION clip_rate(rate DOUBLE) 
-RETURNS DOUBLE AS $$
-    SELECT GREATEST(0.0, LEAST(1.0, COALESCE(rate, 0.0)))
-$$;
+-- Note: DuckDB doesn't support user-defined functions in SQL
+-- Functions get_week_start() and clip_rate() are handled in application code
 
 -- Materialized view for dashboard KPIs (refresh manually or via trigger)
 CREATE OR REPLACE VIEW v_dashboard_kpis AS
@@ -224,7 +216,7 @@ CROSS JOIN flag_counts f
 CROSS JOIN total_combinations tc;
 
 -- Insert default mapping rules
-INSERT OR IGNORE INTO ref_lab_map (pattern, canonical_lab, notes) VALUES
+INSERT OR REPLACE INTO ref_lab_map (pattern, canonical_lab, notes) VALUES
 ('(?i).*lab.*1.*', 'Lab1', 'Default Lab 1 pattern'),
 ('(?i).*lab.*2.*', 'Lab2', 'Default Lab 2 pattern'),
 ('(?i).*lab.*3.*', 'Lab3', 'Default Lab 3 pattern'),
@@ -234,7 +226,7 @@ INSERT OR IGNORE INTO ref_lab_map (pattern, canonical_lab, notes) VALUES
 ('(?i).*pathology.*', 'Pathology', 'Pathology lab pattern'),
 ('(?i).*clinical.*', 'Clinical', 'Clinical lab pattern');
 
-INSERT OR IGNORE INTO ref_test_map (pattern, canonical_test, loinc_code, notes) VALUES
+INSERT OR REPLACE INTO ref_test_map (pattern, canonical_test, loinc_code, notes) VALUES
 ('(?i)buprenorphine', 'BUPRENORPHINE', '3397-7', 'Buprenorphine test'),
 ('(?i)rpr', 'RPR', '20507-0', 'Rapid Plasma Reagin test'),
 ('(?i)phago', 'PHAGO', '13954-3', 'Phagocytosis test'),
@@ -244,14 +236,8 @@ INSERT OR IGNORE INTO ref_test_map (pattern, canonical_test, loinc_code, notes) 
 ('(?i).*cannabis.*', 'CANNABIS', '3427-2', 'Cannabis test'),
 ('(?i).*heroin.*', 'HEROIN', '3879-4', 'Heroin test');
 
--- Create trigger to update updated_at timestamp
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = CURRENT_TIMESTAMP;
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
+-- Note: DuckDB doesn't support triggers or PL/pgSQL
+-- updated_at fields are managed in application code
 
 -- Note: DuckDB doesn't support triggers, so updated_at fields need to be managed in application code
 
