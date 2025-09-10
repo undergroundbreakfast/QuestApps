@@ -65,7 +65,7 @@ def create_wsgi_app():
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
                 <title>Quest Diagnostics - Lab Quality Monitoring Dashboard</title>
                 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-                <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+                <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
                 <style>
                     :root {{
                         --quest-green: #78B946;
@@ -81,8 +81,10 @@ def create_wsgi_app():
                     
                     body {{ 
                         background-color: white; 
-                        font-family: 'Source Sans Pro', sans-serif;
+                        font-family: 'Open Sans', 'Source Sans Pro', Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
                         color: #333;
+                        -webkit-font-smoothing: antialiased;
+                        -moz-osx-font-smoothing: grayscale;
                     }}
                     
                     .quest-header {{
@@ -95,41 +97,20 @@ def create_wsgi_app():
                     .quest-logo {{
                         display: flex;
                         align-items: center;
-                        gap: 12px;
+                        gap: 15px;
                     }}
                     
-                    .quest-logo-icon {{
-                        width: 40px;
-                        height: 40px;
-                        background: linear-gradient(135deg, var(--quest-green) 0%, var(--quest-dark-green) 100%);
-                        border-radius: 50%;
-                        position: relative;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                    }}
-                    
-                    .quest-logo-icon::before {{
-                        content: '';
-                        width: 20px;
-                        height: 20px;
-                        border: 3px solid white;
-                        border-radius: 50%;
-                        border-left: 3px solid transparent;
-                        border-bottom: 3px solid transparent;
+                    .quest-logo-img {{
+                        height: 45px;
+                        width: auto;
+                        object-fit: contain;
                     }}
                     
                     .quest-logo-text {{
-                        color: var(--quest-green);
-                        font-size: 24px;
-                        font-weight: 700;
-                        line-height: 1;
-                    }}
-                    
-                    .quest-logo-sub {{
+                        font-size: 14px;
                         color: var(--quest-text-gray);
-                        font-size: 16px;
-                        font-weight: 400;
+                        font-weight: 500;
+                        line-height: 1.2;
                     }}
                     
                     .quest-tagline {{
@@ -244,10 +225,10 @@ def create_wsgi_app():
                 <div class="quest-header">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="quest-logo">
-                            <div class="quest-logo-icon"></div>
+                            <img src="/static/images/quest-logo.png" alt="Quest Diagnostics" class="quest-logo-img">
                             <div>
                                 <div class="quest-logo-text">
-                                    Quest<span class="quest-logo-sub"> Diagnostics</span>
+                                    Lab Quality Monitoring System
                                     <span class="poc-badge">POC</span>
                                 </div>
                                 <div class="quest-tagline">Empowering better health with diagnostic insights</div>
@@ -586,9 +567,37 @@ def create_wsgi_app():
         return [response_json.encode('utf-8')]
     
     def serve_static(environ, start_response):
-        """Serve static files (basic fallback)"""
-        start_response('404 Not Found', [('Content-Type', 'text/plain')])
-        return [b'Static file not found']
+        """Serve static files"""
+        import os
+        import mimetypes
+        
+        try:
+            path = environ.get('PATH_INFO', '')
+            # Remove /static/ prefix
+            file_path = path[8:]  # Remove '/static/'
+            full_path = os.path.join('static', file_path)
+            
+            if os.path.exists(full_path) and os.path.isfile(full_path):
+                # Determine content type
+                content_type, _ = mimetypes.guess_type(full_path)
+                if content_type is None:
+                    content_type = 'application/octet-stream'
+                
+                # Read file
+                with open(full_path, 'rb') as f:
+                    content = f.read()
+                
+                start_response('200 OK', [
+                    ('Content-Type', content_type),
+                    ('Content-Length', str(len(content)))
+                ])
+                return [content]
+            else:
+                start_response('404 Not Found', [('Content-Type', 'text/plain')])
+                return [b'Static file not found']
+        except Exception as e:
+            start_response('500 Internal Server Error', [('Content-Type', 'text/plain')])
+            return [f'Error serving static file: {str(e)}'.encode('utf-8')]
     
     return wsgi_app
 
