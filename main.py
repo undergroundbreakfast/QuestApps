@@ -219,76 +219,113 @@ def create_wsgi_app():
                 </div>
                 
                 <script>
-                // Demo trend chart
-                const trendCtx = document.getElementById('trendChart').getContext('2d');
-                new Chart(trendCtx, {{
-                    type: 'line',
-                    data: {{
-                        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
-                        datasets: [{{
-                            label: 'Lab1 - Positivity Rate',
-                            data: [0.12, 0.15, 0.13, 0.18, 0.16, 0.14],
-                            borderColor: '#1e88e5',
-                            backgroundColor: 'rgba(30, 136, 229, 0.1)',
-                            tension: 0.4
-                        }}, {{
-                            label: 'Expected Range',
-                            data: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
-                            borderColor: '#66bb6a',
-                            borderDash: [5, 5],
-                            fill: false
-                        }}]
-                    }},
-                    options: {{
-                        responsive: true,
-                        plugins: {{
-                            legend: {{ labels: {{ color: '#fff' }} }}
-                        }},
-                        scales: {{
-                            x: {{ ticks: {{ color: '#fff' }} }},
-                            y: {{ ticks: {{ color: '#fff' }} }}
-                        }}
-                    }}
-                }});
-                
-                // Demo heatmap chart
-                const heatmapCtx = document.getElementById('heatmapChart').getContext('2d');
-                new Chart(heatmapCtx, {{
-                    type: 'scatter',
-                    data: {{
-                        datasets: [{{
-                            label: 'Lab Performance',
-                            data: [
-                                {{x: 1, y: 1, v: 0.12}}, {{x: 2, y: 1, v: 0.15}}, {{x: 3, y: 1, v: 0.18}},
-                                {{x: 1, y: 2, v: 0.14}}, {{x: 2, y: 2, v: 0.16}}, {{x: 3, y: 2, v: 0.13}},
-                                {{x: 1, y: 3, v: 0.11}}, {{x: 2, y: 3, v: 0.17}}, {{x: 3, y: 3, v: 0.19}}
-                            ],
-                            backgroundColor: function(context) {{
-                                const value = context.parsed.v;
-                                return value > 0.17 ? '#f44336' : value > 0.15 ? '#ff9800' : '#4caf50';
+                // Wait for DOM to be ready
+                document.addEventListener('DOMContentLoaded', function() {{
+                    // Demo trend chart
+                    const trendCtx = document.getElementById('trendChart');
+                    if (trendCtx) {{
+                        new Chart(trendCtx.getContext('2d'), {{
+                            type: 'line',
+                            data: {{
+                                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+                                datasets: [{{
+                                    label: 'Lab1 - Positivity Rate',
+                                    data: [0.12, 0.15, 0.13, 0.18, 0.16, 0.14],
+                                    borderColor: '#1e88e5',
+                                    backgroundColor: 'rgba(30, 136, 229, 0.1)',
+                                    tension: 0.4
+                                }}, {{
+                                    label: 'Expected Range',
+                                    data: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
+                                    borderColor: '#66bb6a',
+                                    borderDash: [5, 5],
+                                    fill: false
+                                }}]
                             }},
-                            pointRadius: 15
-                        }}]
-                    }},
-                    options: {{
-                        responsive: true,
-                        plugins: {{
-                            legend: {{ labels: {{ color: '#fff' }} }}
-                        }},
-                        scales: {{
-                            x: {{ 
-                                title: {{ display: true, text: 'Week', color: '#fff' }},
-                                ticks: {{ color: '#fff' }}
-                            }},
-                            y: {{ 
-                                title: {{ display: true, text: 'Lab', color: '#fff' }},
-                                ticks: {{ color: '#fff' }}
+                            options: {{
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {{
+                                    legend: {{ 
+                                        labels: {{ color: '#fff' }},
+                                        display: true
+                                    }}
+                                }},
+                                scales: {{
+                                    x: {{ 
+                                        ticks: {{ color: '#fff' }},
+                                        grid: {{ color: '#444' }}
+                                    }},
+                                    y: {{ 
+                                        ticks: {{ color: '#fff' }},
+                                        grid: {{ color: '#444' }}
+                                    }}
+                                }}
                             }}
-                        }}
+                        }});
+                    }}
+                    
+                    // Demo heatmap chart (using bar chart for better visibility)
+                    const heatmapCtx = document.getElementById('heatmapChart');
+                    if (heatmapCtx) {{
+                        new Chart(heatmapCtx.getContext('2d'), {{
+                            type: 'bar',
+                            data: {{
+                                labels: ['Lab1', 'Lab2', 'Lab3', 'Lab4'],
+                                datasets: [{{
+                                    label: 'Current Week Performance',
+                                    data: [0.12, 0.18, 0.15, 0.09],
+                                    backgroundColor: [
+                                        '#4caf50', // Normal - green
+                                        '#f44336', // High - red  
+                                        '#ff9800', // Warning - orange
+                                        '#4caf50'  // Normal - green
+                                    ],
+                                    borderColor: '#fff',
+                                    borderWidth: 1
+                                }}]
+                            }},
+                            options: {{
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {{
+                                    legend: {{ 
+                                        labels: {{ color: '#fff' }},
+                                        display: true
+                                    }},
+                                    tooltip: {{
+                                        titleColor: '#fff',
+                                        bodyColor: '#fff',
+                                        backgroundColor: 'rgba(0,0,0,0.8)'
+                                    }}
+                                }},
+                                scales: {{
+                                    x: {{ 
+                                        ticks: {{ color: '#fff' }},
+                                        grid: {{ color: '#444' }},
+                                        title: {{ 
+                                            display: true, 
+                                            text: 'Laboratory', 
+                                            color: '#fff' 
+                                        }}
+                                    }},
+                                    y: {{ 
+                                        ticks: {{ color: '#fff' }},
+                                        grid: {{ color: '#444' }},
+                                        title: {{ 
+                                            display: true, 
+                                            text: 'Positivity Rate', 
+                                            color: '#fff' 
+                                        }}
+                                    }}
+                                }}
+                            }}
+                        }});
                     }}
                 }});
                 
-                function generateDemoData() {{
+                // Global functions for buttons
+                window.generateDemoData = function() {{
                     fetch('/api/demo-data', {{ method: 'POST' }})
                         .then(response => response.json())
                         .then(data => {{
@@ -297,9 +334,9 @@ def create_wsgi_app():
                         .catch(error => {{
                             alert('Demo data generation simulated (POC mode)');
                         }});
-                }}
+                }};
                 
-                function simulateAlerts() {{
+                window.simulateAlerts = function() {{
                     fetch('/api/simulate-alerts', {{ method: 'POST' }})
                         .then(response => response.json())
                         .then(data => {{
@@ -308,7 +345,7 @@ def create_wsgi_app():
                         .catch(error => {{
                             alert('Slack alert simulation completed (POC mode)');
                         }});
-                }}
+                }};
                 </script>
             </body>
             </html>
