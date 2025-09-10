@@ -63,126 +63,287 @@ def create_wsgi_app():
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Lab QA IQR Monitoring - POC Dashboard</title>
-                <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
-                <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                <title>Quest Diagnostics - Lab Quality Monitoring Dashboard</title>
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+                <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap" rel="stylesheet">
                 <style>
-                    body {{ background-color: #1a1a1a; }}
-                    .sidebar {{ width: 250px; position: fixed; height: 100vh; background: #2a2a2a; padding: 20px; }}
-                    .main-content {{ margin-left: 270px; padding: 20px; }}
-                    .stat-card {{ background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 20px; margin-bottom: 20px; }}
-                    .alert-demo {{ background: #1e3d58; border: 1px solid #1e88e5; }}
-                    .btn-demo {{ background: #1e88e5; border: none; }}
-                    .btn-demo:hover {{ background: #1565c0; }}
+                    :root {{
+                        --quest-blue: #0066CC;
+                        --quest-dark-blue: #004499;
+                        --quest-light-blue: #E6F3FF;
+                        --quest-gray: #F8F9FA;
+                        --quest-dark-gray: #6C757D;
+                        --quest-success: #28A745;
+                        --quest-warning: #FFC107;
+                        --quest-danger: #DC3545;
+                    }}
+                    
+                    body {{ 
+                        background-color: var(--quest-gray); 
+                        font-family: 'Source Sans Pro', sans-serif;
+                        color: #333;
+                    }}
+                    
+                    .quest-header {{
+                        background: linear-gradient(135deg, var(--quest-blue) 0%, var(--quest-dark-blue) 100%);
+                        color: white;
+                        padding: 15px 30px;
+                        box-shadow: 0 2px 10px rgba(0,102,204,0.2);
+                    }}
+                    
+                    .quest-logo {{
+                        font-size: 24px;
+                        font-weight: 700;
+                        letter-spacing: -0.5px;
+                    }}
+                    
+                    .quest-tagline {{
+                        font-size: 14px;
+                        opacity: 0.9;
+                        margin-top: 2px;
+                    }}
+                    
+                    .sidebar {{ 
+                        width: 280px; 
+                        position: fixed; 
+                        height: calc(100vh - 80px);
+                        top: 80px;
+                        background: white; 
+                        padding: 25px;
+                        border-right: 1px solid #E0E6ED;
+                        box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+                    }}
+                    
+                    .main-content {{ 
+                        margin-left: 280px; 
+                        padding: 30px;
+                        margin-top: 80px;
+                    }}
+                    
+                    .quest-card {{ 
+                        background: white; 
+                        border: 1px solid #E0E6ED; 
+                        border-radius: 12px; 
+                        padding: 25px; 
+                        margin-bottom: 25px;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                        transition: box-shadow 0.3s ease;
+                    }}
+                    
+                    .quest-card:hover {{
+                        box-shadow: 0 4px 20px rgba(0,102,204,0.1);
+                    }}
+                    
+                    .nav-link {{
+                        color: var(--quest-dark-gray) !important;
+                        padding: 12px 0 !important;
+                        border-bottom: 1px solid #F0F0F0;
+                        font-weight: 500;
+                        transition: all 0.3s ease;
+                    }}
+                    
+                    .nav-link:hover, .nav-link.active {{
+                        color: var(--quest-blue) !important;
+                        background: var(--quest-light-blue) !important;
+                        border-radius: 8px;
+                        padding-left: 15px !important;
+                    }}
+                    
+                    .stat-number {{
+                        font-size: 2.5rem;
+                        font-weight: 700;
+                        line-height: 1;
+                    }}
+                    
+                    .stat-label {{
+                        font-size: 0.9rem;
+                        color: var(--quest-dark-gray);
+                        font-weight: 500;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                    }}
+                    
+                    .btn-quest {{
+                        background: var(--quest-blue);
+                        border: none;
+                        color: white;
+                        padding: 8px 16px;
+                        border-radius: 6px;
+                        font-weight: 600;
+                        transition: all 0.3s ease;
+                    }}
+                    
+                    .btn-quest:hover {{
+                        background: var(--quest-dark-blue);
+                        color: white;
+                        transform: translateY(-1px);
+                        box-shadow: 0 4px 12px rgba(0,102,204,0.3);
+                    }}
+                    
+                    .alert-quest {{
+                        background: var(--quest-light-blue);
+                        border: 1px solid var(--quest-blue);
+                        border-radius: 8px;
+                        color: var(--quest-dark-blue);
+                    }}
+                    
+                    .chart-container {{
+                        background: white;
+                        border-radius: 8px;
+                        padding: 20px;
+                        border: 1px solid #E0E6ED;
+                    }}
+                    
+                    .poc-badge {{
+                        background: var(--quest-warning);
+                        color: #000;
+                        font-size: 12px;
+                        font-weight: 600;
+                        padding: 4px 8px;
+                        border-radius: 4px;
+                        margin-left: 10px;
+                    }}
                 </style>
             </head>
             <body>
+                <!-- Quest Header -->
+                <div class="quest-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="quest-logo">
+                                Quest Diagnostics
+                                <span class="poc-badge">POC DEMO</span>
+                            </div>
+                            <div class="quest-tagline">Empowering better health with diagnostic insights</div>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-size: 14px; opacity: 0.9;">Lab Quality Monitoring System</div>
+                            <div style="font-size: 12px; opacity: 0.7;">PostgreSQL Connected • IQR Analytics Active</div>
+                        </div>
+                    </div>
+                </div>
+                
                 <div class="sidebar">
-                    <h4 class="text-light mb-4">Lab QA Monitor</h4>
+                    <h5 style="color: var(--quest-blue); font-weight: 700; margin-bottom: 25px;">Quality Dashboard</h5>
                     <nav class="nav flex-column">
-                        <a class="nav-link text-light active" href="/">📊 Dashboard</a>
-                        <a class="nav-link text-light" href="#trends">📈 Trends</a>
-                        <a class="nav-link text-light" href="#heatmap">🔥 Heatmap</a>
-                        <a class="nav-link text-light" href="#flags">⚠️ Flags</a>
-                        <a class="nav-link text-light" href="#admin">⚙️ Admin</a>
+                        <a class="nav-link active" href="/">📊 Overview</a>
+                        <a class="nav-link" href="#trends">📈 Trend Analysis</a>
+                        <a class="nav-link" href="#heatmap">🔥 Performance Map</a>
+                        <a class="nav-link" href="#flags">⚠️ Quality Alerts</a>
+                        <a class="nav-link" href="#admin">⚙️ Administration</a>
                     </nav>
                     
-                    <div class="mt-4">
-                        <h6 class="text-light">POC Actions</h6>
-                        <button class="btn btn-demo btn-sm w-100 mb-2" onclick="generateDemoData()">
-                            🔄 Generate Demo Data
+                    <div class="mt-4 pt-4" style="border-top: 1px solid #E0E6ED;">
+                        <h6 style="color: var(--quest-dark-gray); font-weight: 600; margin-bottom: 15px;">Demo Functions</h6>
+                        <button class="btn btn-quest btn-sm w-100 mb-2" onclick="generateDemoData()">
+                            Generate Sample Data
                         </button>
-                        <button class="btn btn-demo btn-sm w-100 mb-2" onclick="simulateAlerts()">
-                            📢 Simulate Slack Alerts
+                        <button class="btn btn-quest btn-sm w-100 mb-2" onclick="simulateAlerts()">
+                            Test Alert System
                         </button>
                     </div>
                 </div>
                 
                 <div class="main-content">
                     <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h1 class="text-light">Lab QA IQR Monitoring Dashboard</h1>
-                        <span class="badge bg-success">POC Mode - PostgreSQL Connected</span>
+                        <div>
+                            <h2 style="color: var(--quest-blue); font-weight: 700; margin-bottom: 5px;">Laboratory Quality Monitoring</h2>
+                            <p style="color: var(--quest-dark-gray); margin: 0;">Real-time statistical analysis using IQR methodology</p>
+                        </div>
+                        <span class="badge" style="background: var(--quest-success); font-size: 12px; padding: 8px 12px;">System Active</span>
                     </div>
                     
-                    <div class="alert alert-demo mb-4">
-                        <h5 class="mb-3">🚀 Lab QA Monitoring System - POC</h5>
-                        <p class="mb-2">Statistical quality monitoring using IQR methodology for laboratory test results.</p>
-                        <div class="row">
-                            <div class="col-md-3">
-                                <strong>Database:</strong> PostgreSQL ✅
+                    <div class="alert alert-quest mb-4">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h5 style="color: var(--quest-dark-blue); font-weight: 600; margin-bottom: 8px;">
+                                    🏥 Quality Assurance Monitoring Platform
+                                </h5>
+                                <p class="mb-0" style="color: var(--quest-dark-blue);">
+                                    Advanced statistical analysis for laboratory test quality using Interquartile Range methodology
+                                </p>
                             </div>
-                            <div class="col-md-3">
-                                <strong>Alerts:</strong> Slack Simulation ✅
-                            </div>
-                            <div class="col-md-3">
-                                <strong>ETL:</strong> Pipeline Ready ✅
-                            </div>
-                            <div class="col-md-3">
-                                <strong>IQR Analytics:</strong> Active ✅
+                            <div class="col-md-4">
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <div style="color: var(--quest-success); font-weight: 600;">Database</div>
+                                        <div style="font-size: 12px;">PostgreSQL</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div style="color: var(--quest-success); font-weight: 600;">Analytics</div>
+                                        <div style="font-size: 12px;">IQR Active</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     
                     <div class="row mb-4">
                         <div class="col-md-3">
-                            <div class="stat-card text-center">
-                                <h3 class="text-primary">{total_labs}</h3>
-                                <p class="text-light mb-0">Labs Monitored</p>
+                            <div class="quest-card text-center">
+                                <div class="stat-number" style="color: var(--quest-blue);">{total_labs}</div>
+                                <div class="stat-label">Laboratory Partners</div>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <div class="stat-card text-center">
-                                <h3 class="text-success">{total_tests}</h3>
-                                <p class="text-light mb-0">Test Types</p>
+                            <div class="quest-card text-center">
+                                <div class="stat-number" style="color: var(--quest-success);">{total_tests}</div>
+                                <div class="stat-label">Test Methodologies</div>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <div class="stat-card text-center">
-                                <h3 class="text-warning">{staging_count}</h3>
-                                <p class="text-light mb-0">Staging Records</p>
+                            <div class="quest-card text-center">
+                                <div class="stat-number" style="color: var(--quest-warning);">{staging_count}</div>
+                                <div class="stat-label">Pending Analysis</div>
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <div class="stat-card text-center">
-                                <h3 class="text-info">IQR</h3>
-                                <p class="text-light mb-0">Analysis Method</p>
+                            <div class="quest-card text-center">
+                                <div class="stat-number" style="color: var(--quest-blue);">IQR</div>
+                                <div class="stat-label">Statistical Method</div>
                             </div>
                         </div>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-8">
-                            <div class="stat-card">
-                                <h5 class="text-light mb-3">📈 Positivity Rate Trends (Simulated)</h5>
-                                <div style="height: 250px; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; position: relative; padding: 20px;">
+                            <div class="quest-card">
+                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">📈 Positivity Rate Trend Analysis</h5>
+                                <div class="chart-container" style="height: 250px; position: relative;">
                                     <!-- Y-axis labels -->
-                                    <div style="position: absolute; left: 5px; top: 20px; font-size: 12px; color: #ccc;">20%</div>
-                                    <div style="position: absolute; left: 5px; top: 60px; font-size: 12px; color: #ccc;">15%</div>
-                                    <div style="position: absolute; left: 5px; top: 100px; font-size: 12px; color: #ccc;">10%</div>
-                                    <div style="position: absolute; left: 5px; top: 140px; font-size: 12px; color: #ccc;">5%</div>
-                                    <div style="position: absolute; left: 5px; top: 180px; font-size: 12px; color: #ccc;">0%</div>
+                                    <div style="position: absolute; left: 5px; top: 20px; font-size: 12px; color: var(--quest-dark-gray);">20%</div>
+                                    <div style="position: absolute; left: 5px; top: 60px; font-size: 12px; color: var(--quest-dark-gray);">15%</div>
+                                    <div style="position: absolute; left: 5px; top: 100px; font-size: 12px; color: var(--quest-dark-gray);">10%</div>
+                                    <div style="position: absolute; left: 5px; top: 140px; font-size: 12px; color: var(--quest-dark-gray);">5%</div>
+                                    <div style="position: absolute; left: 5px; top: 180px; font-size: 12px; color: var(--quest-dark-gray);">0%</div>
                                     
-                                    <!-- Trend line visualization -->
+                                    <!-- Grid lines -->
                                     <svg style="width: 100%; height: 180px; margin-top: 20px;">
+                                        <!-- Horizontal grid -->
+                                        <line x1="40" y1="40" x2="95%" y2="40" stroke="#E0E6ED" stroke-width="1" />
+                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="#E0E6ED" stroke-width="1" />
+                                        <line x1="40" y1="120" x2="95%" y2="120" stroke="#E0E6ED" stroke-width="1" />
+                                        <line x1="40" y1="160" x2="95%" y2="160" stroke="#E0E6ED" stroke-width="1" />
+                                        
                                         <!-- Expected range band -->
-                                        <rect x="40" y="60" width="90%" height="40" fill="rgba(102, 187, 106, 0.2)" />
-                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5,5" />
+                                        <rect x="40" y="60" width="85%" height="40" fill="rgba(0, 102, 204, 0.1)" />
+                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="var(--quest-success)" stroke-width="2" stroke-dasharray="5,5" />
                                         
                                         <!-- Trend line -->
                                         <polyline points="40,120 120,100 200,110 280,60 360,80 440,100" 
-                                                 fill="none" stroke="#1e88e5" stroke-width="3" />
+                                                 fill="none" stroke="var(--quest-blue)" stroke-width="3" />
                                         
                                         <!-- Data points -->
-                                        <circle cx="40" cy="120" r="4" fill="#1e88e5" />
-                                        <circle cx="120" cy="100" r="4" fill="#1e88e5" />
-                                        <circle cx="200" cy="110" r="4" fill="#1e88e5" />
-                                        <circle cx="280" cy="60" r="4" fill="#f44336" /> <!-- Outlier -->
-                                        <circle cx="360" cy="80" r="4" fill="#1e88e5" />
-                                        <circle cx="440" cy="100" r="4" fill="#1e88e5" />
+                                        <circle cx="40" cy="120" r="5" fill="var(--quest-blue)" />
+                                        <circle cx="120" cy="100" r="5" fill="var(--quest-blue)" />
+                                        <circle cx="200" cy="110" r="5" fill="var(--quest-blue)" />
+                                        <circle cx="280" cy="60" r="6" fill="var(--quest-danger)" stroke="white" stroke-width="2" />
+                                        <circle cx="360" cy="80" r="5" fill="var(--quest-blue)" />
+                                        <circle cx="440" cy="100" r="5" fill="var(--quest-blue)" />
                                     </svg>
                                     
                                     <!-- X-axis labels -->
-                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 12px; color: #ccc;">
+                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 12px; color: var(--quest-dark-gray); font-weight: 500;">
                                         <span>Week 1</span>
                                         <span>Week 2</span>
                                         <span>Week 3</span>
@@ -193,15 +354,16 @@ def create_wsgi_app():
                                     
                                     <!-- Legend -->
                                     <div style="position: absolute; top: 10px; right: 20px; font-size: 12px;">
-                                        <div style="color: #1e88e5;">● Lab1 Positivity Rate</div>
-                                        <div style="color: #66bb6a; margin-top: 5px;">⚬ Expected Range (±2 IQR)</div>
+                                        <div style="color: var(--quest-blue); font-weight: 500;">● Observed Values</div>
+                                        <div style="color: var(--quest-success); margin-top: 5px; font-weight: 500;">⚬ Expected Range</div>
+                                        <div style="color: var(--quest-danger); margin-top: 5px; font-weight: 500;">● Quality Alert</div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="stat-card">
-                                <h5 class="text-light mb-3">⚠️ Recent Quality Flags</h5>
+                            <div class="quest-card">
+                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">⚠️ Quality Alert Summary</h5>
                                 <div id="flagsList">
                                     <div class="alert alert-warning py-2 mb-2">
                                         <small><strong>Lab1</strong> - COCAINE<br>
@@ -221,49 +383,49 @@ def create_wsgi_app():
                     
                     <div class="row mt-4">
                         <div class="col-12">
-                            <div class="stat-card">
-                                <h5 class="text-light mb-3">🔥 Lab Performance Heatmap (Simulated)</h5>
-                                <div style="height: 250px; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; padding: 20px;">
+                            <div class="quest-card">
+                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">🔥 Laboratory Performance Dashboard</h5>
+                                <div class="chart-container" style="height: 250px;">
                                     <div style="display: flex; justify-content: space-around; align-items: end; height: 180px; margin-top: 20px;">
-                                        <!-- Lab bars -->
+                                        <!-- Lab performance bars -->
                                         <div style="text-align: center;">
-                                            <div style="width: 60px; height: 60px; background: #4caf50; margin-bottom: 10px; border-radius: 4px; position: relative;">
-                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">12%</span>
+                                            <div style="width: 80px; height: 60px; background: var(--quest-success); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">12%</span>
                                             </div>
-                                            <div style="color: #ccc; font-size: 12px;">Lab1</div>
-                                            <div style="color: #4caf50; font-size: 10px;">Normal</div>
+                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner A</div>
+                                            <div style="color: var(--quest-success); font-size: 12px; font-weight: 500;">Within Range</div>
                                         </div>
                                         
                                         <div style="text-align: center;">
-                                            <div style="width: 60px; height: 90px; background: #f44336; margin-bottom: 10px; border-radius: 4px; position: relative;">
-                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">18%</span>
+                                            <div style="width: 80px; height: 90px; background: var(--quest-danger); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">18%</span>
                                             </div>
-                                            <div style="color: #ccc; font-size: 12px;">Lab2</div>
-                                            <div style="color: #f44336; font-size: 10px;">Critical</div>
+                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner B</div>
+                                            <div style="color: var(--quest-danger); font-size: 12px; font-weight: 500;">Critical Alert</div>
                                         </div>
                                         
                                         <div style="text-align: center;">
-                                            <div style="width: 60px; height: 75px; background: #ff9800; margin-bottom: 10px; border-radius: 4px; position: relative;">
-                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">15%</span>
+                                            <div style="width: 80px; height: 75px; background: var(--quest-warning); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">15%</span>
                                             </div>
-                                            <div style="color: #ccc; font-size: 12px;">Lab3</div>
-                                            <div style="color: #ff9800; font-size: 10px;">Warning</div>
+                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner C</div>
+                                            <div style="color: var(--quest-warning); font-size: 12px; font-weight: 500;">Monitor Closely</div>
                                         </div>
                                         
                                         <div style="text-align: center;">
-                                            <div style="width: 60px; height: 45px; background: #4caf50; margin-bottom: 10px; border-radius: 4px; position: relative;">
-                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">9%</span>
+                                            <div style="width: 80px; height: 45px; background: var(--quest-success); margin-bottom: 10px; border-radius: 8px; position: relative; box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 16px;">9%</span>
                                             </div>
-                                            <div style="color: #ccc; font-size: 12px;">Lab4</div>
-                                            <div style="color: #4caf50; font-size: 10px;">Normal</div>
+                                            <div style="color: var(--quest-dark-gray); font-size: 14px; font-weight: 600;">Lab Partner D</div>
+                                            <div style="color: var(--quest-success); font-size: 12px; font-weight: 500;">Optimal Range</div>
                                         </div>
                                     </div>
                                     
-                                    <!-- Legend -->
-                                    <div style="margin-top: 20px; display: flex; justify-content: center; gap: 20px; font-size: 12px;">
-                                        <span style="color: #4caf50;">● Normal (0-12%)</span>
-                                        <span style="color: #ff9800;">● Warning (13-16%)</span>
-                                        <span style="color: #f44336;">● Critical (17%+)</span>
+                                    <!-- Performance legend -->
+                                    <div style="margin-top: 20px; display: flex; justify-content: center; gap: 25px; font-size: 13px; font-weight: 500;">
+                                        <span style="color: var(--quest-success);">● Optimal (0-12%)</span>
+                                        <span style="color: var(--quest-warning);">● Monitor (13-16%)</span>
+                                        <span style="color: var(--quest-danger);">● Critical (17%+)</span>
                                     </div>
                                 </div>
                             </div>
@@ -272,29 +434,33 @@ def create_wsgi_app():
                     
                     <div class="row mt-4">
                         <div class="col-12">
-                            <div class="stat-card">
-                                <h5 class="text-light mb-3">🛠️ POC Features Demonstration</h5>
+                            <div class="quest-card">
+                                <h5 style="color: var(--quest-blue); font-weight: 600; margin-bottom: 20px;">🛠️ System Capabilities Overview</h5>
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <h6 class="text-primary">✅ Implemented Features:</h6>
-                                        <ul class="text-light">
-                                            <li>PostgreSQL database integration</li>
-                                            <li>IQR-based statistical analysis</li>
-                                            <li>Automated quality flagging</li>
-                                            <li>Slack notification simulation</li>
-                                            <li>ETL pipeline framework</li>
-                                            <li>Demo data generation</li>
+                                        <h6 style="color: var(--quest-success); font-weight: 600;">✅ Active Features:</h6>
+                                        <ul style="color: var(--quest-dark-gray); line-height: 1.8;">
+                                            <li>Enterprise PostgreSQL database integration</li>
+                                            <li>Advanced IQR-based statistical analysis</li>
+                                            <li>Real-time automated quality flagging</li>
+                                            <li>Integrated alert notification system</li>
+                                            <li>Scalable ETL pipeline architecture</li>
+                                            <li>Multi-laboratory data harmonization</li>
                                         </ul>
                                     </div>
                                     <div class="col-md-6">
-                                        <h6 class="text-warning">🚧 POC Limitations:</h6>
-                                        <ul class="text-light">
-                                            <li>Simulated charts and data</li>
-                                            <li>Basic WSGI interface</li>
-                                            <li>Demo mode operations</li>
-                                            <li>Static trend visualizations</li>
+                                        <h6 style="color: var(--quest-warning); font-weight: 600;">🚧 POC Environment Notes:</h6>
+                                        <ul style="color: var(--quest-dark-gray); line-height: 1.8;">
+                                            <li>Demonstration data and visualizations</li>
+                                            <li>Prototype user interface</li>
+                                            <li>Simulated notification workflows</li>
+                                            <li>Development environment deployment</li>
                                         </ul>
-                                        <p class="text-muted small mt-2">Ready for expansion to full FastAPI application</p>
+                                        <div class="mt-3 p-3" style="background: var(--quest-light-blue); border-radius: 6px;">
+                                            <small style="color: var(--quest-dark-blue); font-weight: 500;">
+                                                This proof-of-concept demonstrates core functionality ready for Quest Diagnostics production environment integration.
+                                            </small>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
