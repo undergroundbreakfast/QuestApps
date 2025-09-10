@@ -154,8 +154,48 @@ def create_wsgi_app():
                         <div class="col-md-8">
                             <div class="stat-card">
                                 <h5 class="text-light mb-3">📈 Positivity Rate Trends (Simulated)</h5>
-                                <div style="position: relative; height: 250px;">
-                                    <canvas id="trendChart"></canvas>
+                                <div style="height: 250px; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; position: relative; padding: 20px;">
+                                    <!-- Y-axis labels -->
+                                    <div style="position: absolute; left: 5px; top: 20px; font-size: 12px; color: #ccc;">20%</div>
+                                    <div style="position: absolute; left: 5px; top: 60px; font-size: 12px; color: #ccc;">15%</div>
+                                    <div style="position: absolute; left: 5px; top: 100px; font-size: 12px; color: #ccc;">10%</div>
+                                    <div style="position: absolute; left: 5px; top: 140px; font-size: 12px; color: #ccc;">5%</div>
+                                    <div style="position: absolute; left: 5px; top: 180px; font-size: 12px; color: #ccc;">0%</div>
+                                    
+                                    <!-- Trend line visualization -->
+                                    <svg style="width: 100%; height: 180px; margin-top: 20px;">
+                                        <!-- Expected range band -->
+                                        <rect x="40" y="60" width="90%" height="40" fill="rgba(102, 187, 106, 0.2)" />
+                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5,5" />
+                                        
+                                        <!-- Trend line -->
+                                        <polyline points="40,120 120,100 200,110 280,60 360,80 440,100" 
+                                                 fill="none" stroke="#1e88e5" stroke-width="3" />
+                                        
+                                        <!-- Data points -->
+                                        <circle cx="40" cy="120" r="4" fill="#1e88e5" />
+                                        <circle cx="120" cy="100" r="4" fill="#1e88e5" />
+                                        <circle cx="200" cy="110" r="4" fill="#1e88e5" />
+                                        <circle cx="280" cy="60" r="4" fill="#f44336" /> <!-- Outlier -->
+                                        <circle cx="360" cy="80" r="4" fill="#1e88e5" />
+                                        <circle cx="440" cy="100" r="4" fill="#1e88e5" />
+                                    </svg>
+                                    
+                                    <!-- X-axis labels -->
+                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 12px; color: #ccc;">
+                                        <span>Week 1</span>
+                                        <span>Week 2</span>
+                                        <span>Week 3</span>
+                                        <span>Week 4</span>
+                                        <span>Week 5</span>
+                                        <span>Week 6</span>
+                                    </div>
+                                    
+                                    <!-- Legend -->
+                                    <div style="position: absolute; top: 10px; right: 20px; font-size: 12px;">
+                                        <div style="color: #1e88e5;">● Lab1 Positivity Rate</div>
+                                        <div style="color: #66bb6a; margin-top: 5px;">⚬ Expected Range (±2 IQR)</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -183,8 +223,48 @@ def create_wsgi_app():
                         <div class="col-12">
                             <div class="stat-card">
                                 <h5 class="text-light mb-3">🔥 Lab Performance Heatmap (Simulated)</h5>
-                                <div style="position: relative; height: 250px;">
-                                    <canvas id="heatmapChart"></canvas>
+                                <div style="height: 250px; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; padding: 20px;">
+                                    <div style="display: flex; justify-content: space-around; align-items: end; height: 180px; margin-top: 20px;">
+                                        <!-- Lab bars -->
+                                        <div style="text-align: center;">
+                                            <div style="width: 60px; height: 60px; background: #4caf50; margin-bottom: 10px; border-radius: 4px; position: relative;">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">12%</span>
+                                            </div>
+                                            <div style="color: #ccc; font-size: 12px;">Lab1</div>
+                                            <div style="color: #4caf50; font-size: 10px;">Normal</div>
+                                        </div>
+                                        
+                                        <div style="text-align: center;">
+                                            <div style="width: 60px; height: 90px; background: #f44336; margin-bottom: 10px; border-radius: 4px; position: relative;">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">18%</span>
+                                            </div>
+                                            <div style="color: #ccc; font-size: 12px;">Lab2</div>
+                                            <div style="color: #f44336; font-size: 10px;">Critical</div>
+                                        </div>
+                                        
+                                        <div style="text-align: center;">
+                                            <div style="width: 60px; height: 75px; background: #ff9800; margin-bottom: 10px; border-radius: 4px; position: relative;">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">15%</span>
+                                            </div>
+                                            <div style="color: #ccc; font-size: 12px;">Lab3</div>
+                                            <div style="color: #ff9800; font-size: 10px;">Warning</div>
+                                        </div>
+                                        
+                                        <div style="text-align: center;">
+                                            <div style="width: 60px; height: 45px; background: #4caf50; margin-bottom: 10px; border-radius: 4px; position: relative;">
+                                                <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 14px;">9%</span>
+                                            </div>
+                                            <div style="color: #ccc; font-size: 12px;">Lab4</div>
+                                            <div style="color: #4caf50; font-size: 10px;">Normal</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Legend -->
+                                    <div style="margin-top: 20px; display: flex; justify-content: center; gap: 20px; font-size: 12px;">
+                                        <span style="color: #4caf50;">● Normal (0-12%)</span>
+                                        <span style="color: #ff9800;">● Warning (13-16%)</span>
+                                        <span style="color: #f44336;">● Critical (17%+)</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -237,127 +317,7 @@ def create_wsgi_app():
                     console.log('Deviation: +22.8 percentage points');
                 }}
                 
-                // Wait for Chart.js to load and DOM to be ready
-                setTimeout(function() {{
-                    console.log('Initializing charts...');
-                    
-                    // Demo trend chart
-                    const trendCanvas = document.getElementById('trendChart');
-                    if (trendCanvas && typeof Chart !== 'undefined') {{
-                        console.log('Creating trend chart...');
-                        new Chart(trendCanvas.getContext('2d'), {{
-                            type: 'line',
-                            data: {{
-                                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
-                                datasets: [{{
-                                    label: 'Lab1 - Positivity Rate',
-                                    data: [12, 15, 13, 18, 16, 14],
-                                    borderColor: '#1e88e5',
-                                    backgroundColor: 'rgba(30, 136, 229, 0.1)',
-                                    tension: 0.4,
-                                    fill: true
-                                }}, {{
-                                    label: 'Expected Range (±2 IQR)',
-                                    data: [15, 15, 15, 15, 15, 15],
-                                    borderColor: '#66bb6a',
-                                    borderDash: [5, 5],
-                                    fill: false,
-                                    pointRadius: 0
-                                }}]
-                            }},
-                            options: {{
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: {{
-                                    legend: {{ 
-                                        labels: {{ color: '#fff' }},
-                                        display: true
-                                    }}
-                                }},
-                                scales: {{
-                                    x: {{ 
-                                        ticks: {{ color: '#fff' }},
-                                        grid: {{ color: '#444' }}
-                                    }},
-                                    y: {{ 
-                                        ticks: {{ color: '#fff' }},
-                                        grid: {{ color: '#444' }},
-                                        title: {{ 
-                                            display: true, 
-                                            text: 'Positivity Rate (%)', 
-                                            color: '#fff' 
-                                        }}
-                                    }}
-                                }}
-                            }}
-                        }});
-                        console.log('Trend chart created successfully');
-                    }} else {{
-                        console.log('Chart.js not loaded or canvas not found');
-                    }}
-                    
-                    // Demo heatmap chart (using bar chart for better visibility)
-                    const heatmapCanvas = document.getElementById('heatmapChart');
-                    if (heatmapCanvas && typeof Chart !== 'undefined') {{
-                        console.log('Creating heatmap chart...');
-                        new Chart(heatmapCanvas.getContext('2d'), {{
-                            type: 'bar',
-                            data: {{
-                                labels: ['Lab1', 'Lab2', 'Lab3', 'Lab4'],
-                                datasets: [{{
-                                    label: 'Current Week Performance (%)',
-                                    data: [12, 18, 15, 9],
-                                    backgroundColor: [
-                                        '#4caf50', // Normal - green
-                                        '#f44336', // High - red  
-                                        '#ff9800', // Warning - orange
-                                        '#4caf50'  // Normal - green
-                                    ],
-                                    borderColor: '#fff',
-                                    borderWidth: 1
-                                }}]
-                            }},
-                            options: {{
-                                responsive: true,
-                                maintainAspectRatio: false,
-                                plugins: {{
-                                    legend: {{ 
-                                        labels: {{ color: '#fff' }},
-                                        display: true
-                                    }},
-                                    tooltip: {{
-                                        titleColor: '#fff',
-                                        bodyColor: '#fff',
-                                        backgroundColor: 'rgba(0,0,0,0.8)'
-                                    }}
-                                }},
-                                scales: {{
-                                    x: {{ 
-                                        ticks: {{ color: '#fff' }},
-                                        grid: {{ color: '#444' }},
-                                        title: {{ 
-                                            display: true, 
-                                            text: 'Laboratory', 
-                                            color: '#fff' 
-                                        }}
-                                    }},
-                                    y: {{ 
-                                        ticks: {{ color: '#fff' }},
-                                        grid: {{ color: '#444' }},
-                                        title: {{ 
-                                            display: true, 
-                                            text: 'Positivity Rate (%)', 
-                                            color: '#fff' 
-                                        }}
-                                    }}
-                                }}
-                            }}
-                        }});
-                        console.log('Heatmap chart created successfully');
-                    }} else {{
-                        console.log('Chart.js not loaded or canvas not found');
-                    }}
-                }}, 1000); // Wait 1 second for Chart.js to load
+                console.log('Lab QA Dashboard loaded successfully with visual charts');
                 </script>
             </body>
             </html>
