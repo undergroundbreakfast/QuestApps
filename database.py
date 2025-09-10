@@ -339,8 +339,10 @@ class DatabaseManager:
             ORDER BY week_start DESC, lab_id, canonical_test
             """
             
+            if not self.conn:
+                return []
             result = self.conn.execute(sql, params).fetchall()
-            columns = [desc[0] for desc in self.conn.description]
+            columns = [desc[0] for desc in self.conn.description] if self.conn.description else []
             
             return [dict(zip(columns, row)) for row in result]
             
@@ -373,8 +375,10 @@ class DatabaseManager:
             ORDER BY created_at DESC, severity DESC
             """
             
+            if not self.conn:
+                return []
             result = self.conn.execute(sql, params).fetchall()
-            columns = [desc[0] for desc in self.conn.description]
+            columns = [desc[0] for desc in self.conn.description] if self.conn.description else []
             
             return [dict(zip(columns, row)) for row in result]
             
@@ -403,8 +407,10 @@ class DatabaseManager:
             ORDER BY week_start DESC, lab_id, canonical_test
             """
             
+            if not self.conn:
+                return []
             result = self.conn.execute(sql, params).fetchall()
-            columns = [desc[0] for desc in self.conn.description]
+            columns = [desc[0] for desc in self.conn.description] if self.conn.description else []
             
             return [dict(zip(columns, row)) for row in result]
             
