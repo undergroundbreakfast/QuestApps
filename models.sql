@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS fact_weekly_lab_metrics (
     negative_count INTEGER NOT NULL DEFAULT 0,
     equivocal_count INTEGER NOT NULL DEFAULT 0,
     uninterpreted_count INTEGER NOT NULL DEFAULT 0,
-    positivity_rate DOUBLE, -- positive_count / total_count, clipped [0,1]
-    equivocal_rate DOUBLE, -- equivocal_count / total_count, clipped [0,1]
+    positivity_rate DOUBLE PRECISION, -- positive_count / total_count, clipped [0,1]
+    equivocal_rate DOUBLE PRECISION, -- equivocal_count / total_count, clipped [0,1]
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(lab_id, canonical_test, week_start)
 );
@@ -66,13 +66,13 @@ CREATE TABLE IF NOT EXISTS fact_weekly_expected_ranges (
     canonical_test TEXT NOT NULL,
     week_start DATE NOT NULL, -- Week for which range is computed
     metric TEXT NOT NULL DEFAULT 'positivity_rate', -- Metric being analyzed
-    q1 DOUBLE, -- 25th percentile
-    q3 DOUBLE, -- 75th percentile
-    iqr DOUBLE, -- q3 - q1
-    exp_range_l DOUBLE, -- Lower bound: max(q1 - 1.5*iqr*m_iqr, 0)
-    exp_range_h DOUBLE, -- Upper bound: min(q3 + 1.5*iqr*m_iqr, 1)
+    q1 DOUBLE PRECISION, -- 25th percentile
+    q3 DOUBLE PRECISION, -- 75th percentile
+    iqr DOUBLE PRECISION, -- q3 - q1
+    exp_range_l DOUBLE PRECISION, -- Lower bound: max(q1 - 1.5*iqr*m_iqr, 0)
+    exp_range_h DOUBLE PRECISION, -- Upper bound: min(q3 + 1.5*iqr*m_iqr, 1)
     window_weeks INTEGER DEFAULT 104, -- Number of weeks used in calculation
-    m_iqr DOUBLE DEFAULT 2.0, -- IQR multiplier
+    m_iqr DOUBLE PRECISION DEFAULT 2.0, -- IQR multiplier
     computed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(lab_id, canonical_test, week_start, metric)
 );
@@ -84,10 +84,10 @@ CREATE TABLE IF NOT EXISTS fact_weekly_flags (
     canonical_test TEXT NOT NULL,
     week_start DATE NOT NULL,
     metric TEXT NOT NULL DEFAULT 'positivity_rate',
-    value DOUBLE, -- Observed value
-    exp_range_l DOUBLE, -- Expected lower bound
-    exp_range_h DOUBLE, -- Expected upper bound
-    deviation_pct_points DOUBLE, -- Signed deviation in percentage points
+    value DOUBLE PRECISION, -- Observed value
+    exp_range_l DOUBLE PRECISION, -- Expected lower bound
+    exp_range_h DOUBLE PRECISION, -- Expected upper bound
+    deviation_pct_points DOUBLE PRECISION, -- Signed deviation in percentage points
     severity TEXT CHECK (severity IN ('info', 'warn', 'critical')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(lab_id, canonical_test, week_start, metric)
@@ -207,7 +207,7 @@ SELECT
     f.flags_this_week,
     CASE 
         WHEN tc.total_lab_test_weeks > 0 
-        THEN (f.flags_this_week::DOUBLE / tc.total_lab_test_weeks * 100) 
+        THEN (f.flags_this_week::DOUBLE PRECISION / tc.total_lab_test_weeks * 100) 
         ELSE 0 
     END as pct_out_of_range
 FROM lab_counts l
@@ -248,11 +248,7 @@ notes = EXCLUDED.notes;
 
 -- Note: DuckDB doesn't support triggers, so updated_at fields need to be managed in application code
 
--- Optimize tables for analytical queries
--- PRAGMA enable_optimization_of_file_io;
--- PRAGMA threads=4;
-
-PRAGMA memory_limit='2GB';
-PRAGMA temp_directory='/tmp';
+-- PostgreSQL optimization settings (applied via database configuration)
+-- Note: PRAGMA statements are DuckDB-specific and not needed for PostgreSQL
 
 -- The schema is complete and ready for the Lab QA IQR Monitoring system
