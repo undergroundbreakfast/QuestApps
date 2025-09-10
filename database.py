@@ -2,29 +2,35 @@ import os
 import logging
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
-import duckdb
+import psycopg2
+from psycopg2.extras import RealDictCursor
+import psycopg2.sql
 import pandas as pd
+from io import StringIO
 
 logger = logging.getLogger(__name__)
 
 class DatabaseManager:
-    def __init__(self, db_path: str = "data/labqa.duckdb"):
-        self.db_path = db_path
+    def __init__(self):
+        self.db_url = os.getenv("DATABASE_URL")
         self.conn = None
         
     async def init_database(self):
         """Initialize database and create tables"""
         try:
-            # Ensure data directory exists
-            os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
-            
-            self.conn = duckdb.connect(self.db_path)
+            if not self.db_url:
+                raise Exception("DATABASE_URL environment variable not set")
+                
+            self.conn = psycopg2.connect(self.db_url, cursor_factory=RealDictCursor)
+            self.conn.autocommit = True
             
             # Read and execute schema
             with open("models.sql", "r") as f:
                 schema_sql = f.read()
             
-            self.conn.execute(schema_sql)
+            with self.conn.cursor() as cursor:
+                cursor.execute(schema_sql)
+            
             logger.info("Database initialized successfully")
             
         except Exception as e:
@@ -41,9 +47,11 @@ class DatabaseManager:
         if not self.conn:
             raise Exception("Database not connected")
         
-        result = self.conn.execute("SELECT 1").fetchone()
-        if result and result[0] != 1:
-            raise Exception("Database connection test failed")
+        with self.conn.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            result = cursor.fetchone()
+            if result and result[0] != 1:
+                raise Exception("Database connection test failed")
     
     async def insert_staging_data(self, df: pd.DataFrame) -> int:
         """Insert data into staging table"""
@@ -55,22 +63,31 @@ class DatabaseManager:
             df['result_date'] = pd.to_datetime(df['result_date']).dt.date
             df = df.fillna('')
             
-            # Insert into staging table
-            self.conn.execute("DELETE FROM stg_results")  # Clear existing data for POC
-            self.conn.register('df_temp', df)
-            
-            insert_sql = """
-            INSERT INTO stg_results 
-            SELECT * FROM df_temp
-            """
-            
-            self.conn.execute(insert_sql)
-            
-            result = self.conn.execute("SELECT COUNT(*) FROM stg_results").fetchone()
-            count = result[0] if result else 0
-            logger.info(f"Inserted {count} rows into staging")
-            
-            return count
+            with self.conn.cursor() as cursor:
+                # Clear existing data for POC
+                cursor.execute("DELETE FROM stg_results")
+                
+                # Use pandas to_sql equivalent with psycopg2
+                # Convert DataFrame to CSV in memory and use COPY
+                csv_buffer = StringIO()
+                df.to_csv(csv_buffer, index=False, header=False)
+                csv_buffer.seek(0)
+                
+                # Copy data into staging table
+                cursor.copy_from(
+                    csv_buffer,
+                    'stg_results',
+                    columns=list(df.columns),
+                    sep=','
+                )
+                
+                # Get count
+                cursor.execute("SELECT COUNT(*) FROM stg_results")
+                result = cursor.fetchone()
+                count = result[0] if result else 0
+                logger.info(f"Inserted {count} rows into staging")
+                
+                return count
             
         except Exception as e:
             logger.error(f"Error inserting staging data: {e}")
@@ -81,8 +98,10 @@ class DatabaseManager:
         try:
             if not self.conn:
                 return 0
-            result = self.conn.execute("SELECT COUNT(*) FROM stg_results").fetchone()
-            return result[0] if result else 0
+            with self.conn.cursor() as cursor:
+                cursor.execute("SELECT COUNT(*) FROM stg_results")
+                result = cursor.fetchone()
+                return result[0] if result else 0
         except Exception as e:
             logger.error(f"Error getting staging count: {e}")
             return 0
@@ -92,10 +111,10 @@ class DatabaseManager:
         try:
             if not self.conn:
                 return 0
-            result = self.conn.execute(
-                "SELECT COUNT(DISTINCT lab_id) FROM fact_weekly_lab_metrics"
-            ).fetchone()
-            return result[0] if result else 0
+            with self.conn.cursor() as cursor:
+                cursor.execute("SELECT COUNT(DISTINCT lab_id) FROM fact_weekly_lab_metrics")
+                result = cursor.fetchone()
+                return result[0] if result else 0
         except Exception as e:
             logger.error(f"Error getting total labs: {e}")
             return 0

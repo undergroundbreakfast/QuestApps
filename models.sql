@@ -1,5 +1,5 @@
 -- Lab QA IQR Monitoring - Database Schema
--- DuckDB DDL for all tables
+-- PostgreSQL DDL for all tables
 
 -- Create sequence for unique IDs
 CREATE SEQUENCE IF NOT EXISTS record_id_seq;
@@ -216,7 +216,7 @@ CROSS JOIN flag_counts f
 CROSS JOIN total_combinations tc;
 
 -- Insert default mapping rules
-INSERT OR REPLACE INTO ref_lab_map (pattern, canonical_lab, notes) VALUES
+INSERT INTO ref_lab_map (pattern, canonical_lab, notes) VALUES
 ('(?i).*lab.*1.*', 'Lab1', 'Default Lab 1 pattern'),
 ('(?i).*lab.*2.*', 'Lab2', 'Default Lab 2 pattern'),
 ('(?i).*lab.*3.*', 'Lab3', 'Default Lab 3 pattern'),
@@ -224,9 +224,12 @@ INSERT OR REPLACE INTO ref_lab_map (pattern, canonical_lab, notes) VALUES
 ('(?i).*lab.*5.*', 'Lab5', 'Default Lab 5 pattern'),
 ('(?i).*oac.*', 'Eric', 'Eric OAC pattern'),
 ('(?i).*pathology.*', 'Pathology', 'Pathology lab pattern'),
-('(?i).*clinical.*', 'Clinical', 'Clinical lab pattern');
+('(?i).*clinical.*', 'Clinical', 'Clinical lab pattern')
+ON CONFLICT (pattern) DO UPDATE SET
+canonical_lab = EXCLUDED.canonical_lab,
+notes = EXCLUDED.notes;
 
-INSERT OR REPLACE INTO ref_test_map (pattern, canonical_test, loinc_code, notes) VALUES
+INSERT INTO ref_test_map (pattern, canonical_test, loinc_code, notes) VALUES
 ('(?i)buprenorphine', 'BUPRENORPHINE', '3397-7', 'Buprenorphine test'),
 ('(?i)rpr', 'RPR', '20507-0', 'Rapid Plasma Reagin test'),
 ('(?i)phago', 'PHAGO', '13954-3', 'Phagocytosis test'),
@@ -234,7 +237,11 @@ INSERT OR REPLACE INTO ref_test_map (pattern, canonical_test, loinc_code, notes)
 ('(?i).*morphine.*', 'MORPHINE', '3527-9', 'Morphine test'),
 ('(?i).*amphetamine.*', 'AMPHETAMINE', '3298-7', 'Amphetamine test'),
 ('(?i).*cannabis.*', 'CANNABIS', '3427-2', 'Cannabis test'),
-('(?i).*heroin.*', 'HEROIN', '3879-4', 'Heroin test');
+('(?i).*heroin.*', 'HEROIN', '3879-4', 'Heroin test')
+ON CONFLICT (pattern) DO UPDATE SET
+canonical_test = EXCLUDED.canonical_test,
+loinc_code = EXCLUDED.loinc_code,
+notes = EXCLUDED.notes;
 
 -- Note: DuckDB doesn't support triggers or PL/pgSQL
 -- updated_at fields are managed in application code
