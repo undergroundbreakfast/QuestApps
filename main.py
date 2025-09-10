@@ -296,6 +296,12 @@ def create_wsgi_app():
                         </div>
                     </div>
                     
+                    <!-- Demo Alert Container -->
+                    <div id="demo-alert"></div>
+                    
+                    <!-- IQR Chart Container -->
+                    <div id="iqr-chart-container"></div>
+                    
                     <div class="row mb-4">
                         <div class="col-md-3">
                             <div class="quest-card text-center">
@@ -489,7 +495,103 @@ def create_wsgi_app():
                 <script>
                 // Global functions for buttons (defined immediately)
                 function generateDemoData() {{
-                    alert('🔄 Demo data generation simulated successfully!\\n\\nFeatures demonstrated:\\n• PostgreSQL connection established\\n• ETL pipeline ready\\n• Sample lab data structure in place');
+                    // Generate 10 data points with one outlier
+                    const normalData = [18.2, 19.8, 20.1, 20.5, 21.3, 21.7, 22.4, 22.8, 23.1];
+                    const outlier = 31.2; // Outside normal range
+                    const allData = [...normalData, outlier].sort((a, b) => a - b);
+                    
+                    // Calculate IQR statistics
+                    const q1 = calculatePercentile(allData, 25);
+                    const q3 = calculatePercentile(allData, 75);
+                    const median = calculatePercentile(allData, 50);
+                    const iqr = q3 - q1;
+                    const lowerBound = q1 - 1.5 * iqr;
+                    const upperBound = q3 + 1.5 * iqr;
+                    
+                    // Update the chart
+                    updateIQRChart(allData, q1, median, q3, lowerBound, upperBound);
+                    
+                    // Show success message
+                    const demoAlert = document.getElementById('demo-alert');
+                    if (demoAlert) {{
+                        demoAlert.innerHTML = `
+                            <div class="alert alert-success" role="alert">
+                                <strong>✅ Demo Data Generated!</strong><br>
+                                Created 10 data points with IQR analysis:<br>
+                                • Q1 (25th percentile): ${{q1.toFixed(1)}}%<br>
+                                • Median (50th percentile): ${{median.toFixed(1)}}%<br>
+                                • Q3 (75th percentile): ${{q3.toFixed(1)}}%<br>
+                                • Outlier detected: ${{outlier}}% (beyond normal range)
+                            </div>
+                        `;
+                        setTimeout(() => {{
+                            demoAlert.innerHTML = '';
+                        }}, 5000);
+                    }}
+                }}
+                
+                function calculatePercentile(data, percentile) {{
+                    const sorted = [...data].sort((a, b) => a - b);
+                    const index = (percentile / 100) * (sorted.length - 1);
+                    const lower = Math.floor(index);
+                    const upper = Math.ceil(index);
+                    const weight = index % 1;
+                    return sorted[lower] * (1 - weight) + sorted[upper] * weight;
+                }}
+                
+                function updateIQRChart(data, q1, median, q3, lowerBound, upperBound) {{
+                    const chartContainer = document.getElementById('iqr-chart-container');
+                    if (!chartContainer) return;
+                    
+                    const minVal = Math.min(...data, lowerBound);
+                    const maxVal = Math.max(...data, upperBound);
+                    const range = maxVal - minVal;
+                    const padding = range * 0.1;
+                    
+                    let chartHTML = `
+                        <div class="iqr-chart" style="position: relative; height: 200px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                            <h6 style="margin: 0 0 15px 0; color: var(--quest-green); font-weight: 600;">IQR Analysis - Lab Positivity Rates (%)</h6>
+                            <div style="position: relative; height: 120px;">
+                                <!-- Box plot visualization -->
+                                <div style="position: absolute; left: 20%; right: 20%; top: 45%; height: 30px; background: white; border: 2px solid var(--quest-green); border-radius: 4px;">
+                                    <!-- Median line -->
+                                    <div style="position: absolute; left: ${{((median - q1) / (q3 - q1)) * 100}}%; top: -5px; bottom: -5px; width: 2px; background: var(--quest-green);"></div>
+                                </div>
+                                
+                                <!-- Whiskers -->
+                                <div style="position: absolute; left: 10%; top: 57.5%; width: 10%; height: 2px; background: var(--quest-green);"></div>
+                                <div style="position: absolute; left: 80%; top: 57.5%; width: 10%; height: 2px; background: var(--quest-green);"></div>
+                                <div style="position: absolute; left: 15%; top: 52.5%; width: 2px; height: 15%; background: var(--quest-green);"></div>
+                                <div style="position: absolute; left: 85%; top: 52.5%; width: 2px; height: 15%; background: var(--quest-green);"></div>
+                                
+                                <!-- Data points -->
+                    `;
+                    
+                    data.forEach((value, index) => {{
+                        const isOutlier = value < lowerBound || value > upperBound;
+                        const position = ((value - minVal + padding) / (maxVal - minVal + 2 * padding)) * 80 + 10;
+                        const color = isOutlier ? '#DC3545' : 'var(--quest-green)';
+                        
+                        chartHTML += `
+                            <div style="position: absolute; left: ${{position}}%; top: 40%; width: 8px; height: 8px; background: ${{color}}; border-radius: 50%; border: 2px solid white; box-shadow: 0 1px 3px rgba(0,0,0,0.3);" title="${{value}}% ${{isOutlier ? '(Outlier)' : ''}}"></div>
+                        `;
+                    }});
+                    
+                    chartHTML += `
+                                <!-- Labels -->
+                                <div style="position: absolute; bottom: -25px; left: 15%; font-size: 11px; color: #666;">Q1: ${{q1.toFixed(1)}}%</div>
+                                <div style="position: absolute; bottom: -25px; left: 48%; font-size: 11px; color: #666;">Median: ${{median.toFixed(1)}}%</div>
+                                <div style="position: absolute; bottom: -25px; right: 15%; font-size: 11px; color: #666;">Q3: ${{q3.toFixed(1)}}%</div>
+                            </div>
+                            
+                            <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                                <span style="color: var(--quest-green);">●</span> Normal values &nbsp;&nbsp;
+                                <span style="color: #DC3545;">●</span> Outliers (outside 1.5×IQR)
+                            </div>
+                        </div>
+                    `;
+                    
+                    chartContainer.innerHTML = chartHTML;
                 }}
                 
                 function simulateAlerts() {{
