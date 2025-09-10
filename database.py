@@ -124,10 +124,10 @@ class DatabaseManager:
         try:
             if not self.conn:
                 return 0
-            result = self.conn.execute(
-                "SELECT COUNT(DISTINCT canonical_test) FROM fact_weekly_lab_metrics"
-            ).fetchone()
-            return result[0] if result else 0
+            with self.conn.cursor() as cursor:
+                cursor.execute("SELECT COUNT(DISTINCT canonical_test) FROM fact_weekly_lab_metrics")
+                result = cursor.fetchone()
+                return result[0] if result else 0
         except Exception as e:
             logger.error(f"Error getting total tests: {e}")
             return 0
@@ -139,14 +139,16 @@ class DatabaseManager:
                 return []
             current_week = datetime.now().date() - timedelta(days=datetime.now().weekday())
             
-            result = self.conn.execute("""
-                SELECT * FROM fact_weekly_flags 
-                WHERE week_start >= ?
-                ORDER BY severity DESC, deviation_pct_points DESC
-            """, [current_week]).fetchall()
-            
-            columns = [desc[0] for desc in self.conn.description] if self.conn.description else []
-            return [dict(zip(columns, row)) for row in result]
+            with self.conn.cursor() as cursor:
+                cursor.execute("""
+                    SELECT * FROM fact_weekly_flags 
+                    WHERE week_start >= %s
+                    ORDER BY severity DESC, deviation_pct_points DESC
+                """, (current_week,))
+                
+                result = cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description] if cursor.description else []
+                return [dict(zip(columns, row)) for row in result]
             
         except Exception as e:
             logger.error(f"Error getting current week flags: {e}")
@@ -157,10 +159,10 @@ class DatabaseManager:
         try:
             if not self.conn:
                 return []
-            result = self.conn.execute(
-                "SELECT DISTINCT lab_id FROM fact_weekly_lab_metrics ORDER BY lab_id"
-            ).fetchall()
-            return [row[0] for row in result]
+            with self.conn.cursor() as cursor:
+                cursor.execute("SELECT DISTINCT lab_id FROM fact_weekly_lab_metrics ORDER BY lab_id")
+                result = cursor.fetchall()
+                return [row[0] for row in result]
         except Exception as e:
             logger.error(f"Error getting labs: {e}")
             return []
@@ -170,10 +172,10 @@ class DatabaseManager:
         try:
             if not self.conn:
                 return []
-            result = self.conn.execute(
-                "SELECT DISTINCT canonical_test FROM fact_weekly_lab_metrics ORDER BY canonical_test"
-            ).fetchall()
-            return [row[0] for row in result]
+            with self.conn.cursor() as cursor:
+                cursor.execute("SELECT DISTINCT canonical_test FROM fact_weekly_lab_metrics ORDER BY canonical_test")
+                result = cursor.fetchall()
+                return [row[0] for row in result]
         except Exception as e:
             logger.error(f"Error getting tests: {e}")
             return []
@@ -188,7 +190,7 @@ class DatabaseManager:
                 positivity_rate,
                 total_count
             FROM fact_weekly_lab_metrics 
-            WHERE lab_id = ? AND canonical_test = ?
+            WHERE lab_id = %s AND canonical_test = %s
             ORDER BY week_start
             """
             
@@ -198,21 +200,28 @@ class DatabaseManager:
                 exp_range_l,
                 exp_range_h
             FROM fact_weekly_expected_ranges
-            WHERE lab_id = ? AND canonical_test = ? AND metric = 'positivity_rate'
+            WHERE lab_id = %s AND canonical_test = %s AND metric = 'positivity_rate'
             ORDER BY week_start
             """
             
             flags_sql = """
             SELECT week_start, severity
             FROM fact_weekly_flags
-            WHERE lab_id = ? AND canonical_test = ? AND metric = 'positivity_rate'
+            WHERE lab_id = %s AND canonical_test = %s AND metric = 'positivity_rate'
             """
             
             if not self.conn:
                 return {}
-            metrics_result = self.conn.execute(metrics_sql, [lab_id, test]).fetchall()
-            bands_result = self.conn.execute(bands_sql, [lab_id, test]).fetchall()
-            flags_result = self.conn.execute(flags_sql, [lab_id, test]).fetchall()
+            
+            with self.conn.cursor() as cursor:
+                cursor.execute(metrics_sql, (lab_id, test))
+                metrics_result = cursor.fetchall()
+                
+                cursor.execute(bands_sql, (lab_id, test))
+                bands_result = cursor.fetchall()
+                
+                cursor.execute(flags_sql, (lab_id, test))
+                flags_result = cursor.fetchall()
             
             # Convert to format suitable for Chart.js
             dates = [str(row[0]) for row in metrics_result]
@@ -241,11 +250,11 @@ class DatabaseManager:
     async def get_heatmap_data(self, test: str, month: Optional[str] = None) -> Dict:
         """Get heatmap data for visualization"""
         try:
-            where_clause = "WHERE canonical_test = ?"
+            where_clause = "WHERE canonical_test = %s"
             params = [test]
             
             if month:
-                where_clause += " AND strftime('%Y-%m', week_start) = ?"
+                where_clause += " AND to_char(week_start, 'YYYY-MM') = %s"
                 params.append(month)
             
             if not self.conn:
@@ -268,7 +277,9 @@ class DatabaseManager:
             ORDER BY lab_id, week_start
             """
             
-            result = self.conn.execute(sql, params).fetchall()
+            with self.conn.cursor() as cursor:
+                cursor.execute(sql, tuple(params))
+                result = cursor.fetchall()
             
             # Process for heatmap
             labs = list(set(row[0] for row in result))
@@ -320,11 +331,14 @@ class DatabaseManager:
             
             if not self.conn:
                 return []
-            result = self.conn.execute(sql).fetchall()
-            columns = ['lab_id', 'canonical_test', 'week_start', 'metric', 'value', 
-                      'exp_range_l', 'exp_range_h', 'deviation_pct_points', 'severity', 'created_at']
             
-            return [dict(zip(columns, row)) for row in result]
+            with self.conn.cursor() as cursor:
+                cursor.execute(sql)
+                result = cursor.fetchall()
+                columns = ['lab_id', 'canonical_test', 'week_start', 'metric', 'value', 
+                          'exp_range_l', 'exp_range_h', 'deviation_pct_points', 'severity', 'created_at']
+                
+                return [dict(zip(columns, row)) for row in result]
             
         except Exception as e:
             logger.error(f"Error getting all flags: {e}")
@@ -338,16 +352,16 @@ class DatabaseManager:
             params = []
             
             if lab:
-                where_conditions.append("lab_id = ?")
+                where_conditions.append("lab_id = %s")
                 params.append(lab)
             if test:
-                where_conditions.append("canonical_test = ?")
+                where_conditions.append("canonical_test = %s")
                 params.append(test)
             if start_date:
-                where_conditions.append("week_start >= ?")
+                where_conditions.append("week_start >= %s")
                 params.append(start_date)
             if end_date:
-                where_conditions.append("week_start <= ?")
+                where_conditions.append("week_start <= %s")
                 params.append(end_date)
             
             where_clause = "WHERE " + " AND ".join(where_conditions) if where_conditions else ""
@@ -360,10 +374,13 @@ class DatabaseManager:
             
             if not self.conn:
                 return []
-            result = self.conn.execute(sql, params).fetchall()
-            columns = [desc[0] for desc in self.conn.description] if self.conn.description else []
             
-            return [dict(zip(columns, row)) for row in result]
+            with self.conn.cursor() as cursor:
+                cursor.execute(sql, tuple(params))
+                result = cursor.fetchall()
+                columns = [desc[0] for desc in cursor.description] if cursor.description else []
+                
+                return [dict(zip(columns, row)) for row in result]
             
         except Exception as e:
             logger.error(f"Error getting weekly metrics: {e}")
