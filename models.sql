@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS stg_results (
 -- Reference table for lab name mappings
 CREATE TABLE IF NOT EXISTS ref_lab_map (
     id BIGINT PRIMARY KEY DEFAULT nextval('record_id_seq'),
-    pattern TEXT NOT NULL, -- Regex pattern
+    pattern TEXT NOT NULL UNIQUE, -- Regex pattern
     canonical_lab TEXT NOT NULL,
     notes TEXT,
     active BOOLEAN DEFAULT TRUE,
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS ref_lab_map (
 -- Reference table for test name mappings
 CREATE TABLE IF NOT EXISTS ref_test_map (
     id BIGINT PRIMARY KEY DEFAULT nextval('record_id_seq'),
-    pattern TEXT NOT NULL, -- Regex pattern
+    pattern TEXT NOT NULL UNIQUE, -- Regex pattern
     canonical_test TEXT NOT NULL,
     loinc_code TEXT,
     notes TEXT,
