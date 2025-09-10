@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Quality Flags - Lab QA Monitoring{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>Quality Flags</h1>
+        <p class="text-muted">Laboratory quality deviations and alerts</p>
+    </div>
+    <div class="col-auto">
+        <a href="/api/flags/export" class="btn btn-outline-primary">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+            </svg>
+            Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="flagsFilterForm" hx-get="/flags" hx-trigger="submit" hx-target="#flagsTable" hx-indicator="#loading">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label for="labFilter" class="form-label">Laboratory</label>
+                    <select name="lab" id="labFilter" class="form-select">
+                        <option value="">All Laboratories</option>
+                        {% for lab in labs %}
+                        <option value="{{ lab }}">{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="testFilter" class="form-label">Test</label>
+                    <select name="test" id="testFilter" class="form-select">
+                        <option value="">All Tests</option>
+                        {% for test in tests %}
+                        <option value="{{ test }}">{{ test }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="severityFilter" class="form-label">Severity</label>
+                    <select name="severity" id="severityFilter" class="form-select">
+                        <option value="">All Severities</option>
+                        <option value="critical">Critical</option>
+                        <option value="warn">Warning</option>
+                        <option value="info">Info</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                        </svg>
+                        Filter
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="clearFilters()">
+                        Clear
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Loading Indicator -->
+<div id="loading" class="text-center" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+<!-- Flags Table -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Quality Flags</h5>
+    </div>
+    <div class="card-body p-0">
+        <div id="flagsTable">
+            {% if flags %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Laboratory</th>
+                            <th>Test</th>
+                            <th>Metric</th>
+                            <th>Observed</th>
+                            <th>Expected Range</th>
+                            <th>Deviation</th>
+                            <th>Severity</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for flag in flags %}
+                        <tr class="{% if flag.severity == 'critical' %}table-danger{% elif flag.severity == 'warn' %}table-warning{% endif %}">
+                            <td>
+                                <span class="fw-medium">{{ flag.week_start }}</span>
+                            </td>
+                            <td>{{ flag.lab_id }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ flag.canonical_test }}</span>
+                            </td>
+                            <td>{{ flag.metric.replace('_', ' ').title() }}</td>
+                            <td>
+                                <span class="fw-medium">
+                                    {{ "%.1f%%"|format(flag.value * 100) if flag.value else "N/A" }}
+                                </span>
+                            </td>
+                            <td>
+                                <small class="text-muted">
+                                    {{ "%.1f%%"|format(flag.exp_range_l * 100) if flag.exp_range_l else "N/A" }} - 
+                                    {{ "%.1f%%"|format(flag.exp_range_h * 100) if flag.exp_range_h else "N/A" }}
+                                </small>
+                            </td>
+                            <td>
+                                <span class="{% if flag.severity == 'critical' %}text-danger{% elif flag.severity == 'warn' %}text-warning{% endif %} fw-medium">
+                                    {{ "%+.1f"|format(flag.deviation_pct_points * 100) if flag.deviation_pct_points else "N/A" }}pp
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if flag.severity == 'critical' %}bg-danger{% elif flag.severity == 'warn' %}bg-warning{% else %}bg-info{% endif %}">
+                                    {{ flag.severity.upper() }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="/trend?lab={{ flag.lab_id }}&test={{ flag.canonical_test }}" 
+                                       class="btn btn-outline-primary btn-sm" title="View Trend">
+                                        <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                            <path d="M0 0h1v15h15v1H0V0Zm14.817 3.113a.5.5 0 0 1 .07.704l-4.5 5.5a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61 4.15-5.073a.5.5 0 0 1 .704-.07Z"/>
+                                        </svg>
+                                    </a>
+                                    <button class="btn btn-outline-secondary btn-sm" 
+                                            onclick="showFlagDetails('{{ flag.lab_id }}', '{{ flag.canonical_test }}', '{{ flag.week_start }}')"
+                                            title="View Details">
+                                        <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                                            <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if flags|length == 0 %}
+            <div class="text-center py-5">
+                <svg width="48" height="48" fill="currentColor" class="text-muted mb-3" viewBox="0 0 16 16">
+                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                    <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+                </svg>
+                <h5 class="text-muted">No Flags Found</h5>
+                <p class="text-muted">No quality flags match your current filters.</p>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <svg width="48" height="48" fill="currentColor" class="text-muted mb-3" viewBox="0 0 16 16">
+                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                    <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+                </svg>
+                <h5 class="text-muted">No Data Available</h5>
+                <p class="text-muted">
+                    No quality flags found. Upload data and run ETL to generate flags.
+                </p>
+                <a href="/admin" class="btn btn-primary">Go to Admin Panel</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Flag Details Modal -->
+<div class="modal fade" id="flagDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Flag Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="flagDetailsContent">
+                <!-- Details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" id="viewTrendBtn" class="btn btn-primary">View Trend Chart</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function clearFilters() {
+    document.getElementById('flagsFilterForm').reset();
+    // Trigger the form submission to refresh the table
+    htmx.trigger('#flagsFilterForm', 'submit');
+}
+
+function showFlagDetails(labId, testName, weekStart) {
+    // Fetch detailed information about the flag
+    fetch(`/api/flags?lab=${labId}&test=${testName}`)
+        .then(response => response.json())
+        .then(data => {
+            const flag = data.find(f => f.lab_id === labId && f.canonical_test === testName && f.week_start === weekStart);
+            
+            if (flag) {
+                const content = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Basic Information</h6>
+                            <table class="table table-sm">
+                                <tr><td><strong>Laboratory:</strong></td><td>${flag.lab_id}</td></tr>
+                                <tr><td><strong>Test:</strong></td><td>${flag.canonical_test}</td></tr>
+                                <tr><td><strong>Week:</strong></td><td>${flag.week_start}</td></tr>
+                                <tr><td><strong>Metric:</strong></td><td>${flag.metric.replace('_', ' ')}</td></tr>
+                                <tr><td><strong>Severity:</strong></td><td><span class="badge bg-${flag.severity === 'critical' ? 'danger' : flag.severity === 'warn' ? 'warning' : 'info'}">${flag.severity.toUpperCase()}</span></td></tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Statistical Details</h6>
+                            <table class="table table-sm">
+                                <tr><td><strong>Observed Value:</strong></td><td>${(flag.value * 100).toFixed(1)}%</td></tr>
+                                <tr><td><strong>Expected Lower:</strong></td><td>${(flag.exp_range_l * 100).toFixed(1)}%</td></tr>
+                                <tr><td><strong>Expected Upper:</strong></td><td>${(flag.exp_range_h * 100).toFixed(1)}%</td></tr>
+                                <tr><td><strong>Deviation:</strong></td><td>${(flag.deviation_pct_points * 100).toFixed(1)} percentage points</td></tr>
+                                <tr><td><strong>Created:</strong></td><td>${new Date(flag.created_at).toLocaleString()}</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <h6>Interpretation</h6>
+                            <div class="alert alert-${flag.severity === 'critical' ? 'danger' : flag.severity === 'warn' ? 'warning' : 'info'}">
+                                ${getInterpretation(flag)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('flagDetailsContent').innerHTML = content;
+                document.getElementById('viewTrendBtn').href = `/trend?lab=${labId}&test=${testName}`;
+                
+                const modal = new bootstrap.Modal(document.getElementById('flagDetailsModal'));
+                modal.show();
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching flag details:', error);
+            alert('Error loading flag details');
+        });
+}
+
+function getInterpretation(flag) {
+    const deviation = Math.abs(flag.deviation_pct_points * 100);
+    const direction = flag.deviation_pct_points > 0 ? 'higher' : 'lower';
+    
+    if (flag.severity === 'critical') {
+        return `<strong>Critical Alert:</strong> The ${flag.metric.replace('_', ' ')} for ${flag.lab_id} is significantly ${direction} than expected (${deviation.toFixed(1)} percentage points beyond normal range). Immediate investigation recommended.`;
+    } else if (flag.severity === 'warn') {
+        return `<strong>Warning:</strong> The ${flag.metric.replace('_', ' ')} for ${flag.lab_id} is ${direction} than expected (${deviation.toFixed(1)} percentage points beyond normal range). Monitoring recommended.`;
+    } else {
+        return `<strong>Information:</strong> The ${flag.metric.replace('_', ' ')} for ${flag.lab_id} is slightly ${direction} than expected. This may be within normal variation.`;
+    }
+}
+
+// Auto-refresh flags every 5 minutes
+setInterval(() => {
+    htmx.trigger('#flagsFilterForm', 'submit');
+}, 300000);
+</script>
+{% endblock %}

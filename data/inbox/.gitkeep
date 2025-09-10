@@ -1,0 +1,3 @@
+# This file ensures the inbox directory is tracked by git
+# CSV files for processing should be placed in this directory
+# Files will be automatically processed by the scheduled ETL job

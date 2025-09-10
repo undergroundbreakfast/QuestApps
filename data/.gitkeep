@@ -1,0 +1,4 @@
+# This file ensures the data directory is tracked by git
+# The data directory contains:
+# - labqa.duckdb (database file)
+# - inbox/ (for CSV uploads)

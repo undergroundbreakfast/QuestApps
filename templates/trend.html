@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Trend Analysis - Lab QA Monitoring{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>Trend Analysis</h1>
+        <p class="text-muted">Laboratory quality metrics over time with expected ranges</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form hx-get="/trend" hx-trigger="change" hx-target="body" hx-push-url="true">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="lab" class="form-label">Laboratory</label>
+                    <select name="lab" id="lab" class="form-select">
+                        <option value="">Select Laboratory</option>
+                        {% for lab in labs %}
+                        <option value="{{ lab }}" {% if lab == selected_lab %}selected{% endif %}>{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="test" class="form-label">Test</label>
+                    <select name="test" id="test" class="form-select">
+                        <option value="">Select Test</option>
+                        {% for test in tests %}
+                        <option value="{{ test }}" {% if test == selected_test %}selected{% endif %}>{{ test }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                        Update Chart
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Chart -->
+{% if chart_data %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            Positivity Rate Trend: {{ selected_lab }} - {{ selected_test }}
+        </h5>
+        <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" onclick="downloadChart()">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                </svg>
+                Export PNG
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="chart-container">
+            <canvas id="trendChart"></canvas>
+        </div>
+        
+        <!-- Chart Legend -->
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <h6>Chart Legend</h6>
+                <ul class="list-unstyled">
+                    <li><span class="badge bg-primary me-2">●</span> Observed Positivity Rate</li>
+                    <li><span class="badge bg-success bg-opacity-50 me-2">●</span> Expected Range (IQR)</li>
+                    <li><span class="badge bg-danger me-2">●</span> Critical Flags</li>
+                    <li><span class="badge bg-warning me-2">●</span> Warning Flags</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6>Statistics</h6>
+                <div id="chart-stats">
+                    <small class="text-muted">Select data points to view statistics</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Pass chart data to JavaScript
+window.chartData = {{ chart_data | tojson }};
+</script>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <svg width="64" height="64" fill="currentColor" class="text-muted mb-3" viewBox="0 0 16 16">
+            <path d="M0 0h1v15h15v1H0V0Zm14.817 3.113a.5.5 0 0 1 .07.704l-4.5 5.5a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61 4.15-5.073a.5.5 0 0 1 .704-.07Z"/>
+        </svg>
+        <h5 class="text-muted">No Data Selected</h5>
+        <p class="text-muted">
+            Please select a laboratory and test to view the trend analysis.
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if chart_data %}
+// Initialize trend chart when data is available
+document.addEventListener('DOMContentLoaded', function() {
+    initTrendChart();
+});
+
+function initTrendChart() {
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    const data = window.chartData;
+    
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.dates,
+            datasets: [
+                {
+                    label: 'Expected Range (Lower)',
+                    data: data.lower_bounds,
+                    borderColor: 'rgba(34, 197, 94, 0.5)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    fill: '+1',
+                    pointRadius: 0,
+                    borderWidth: 1
+                },
+                {
+                    label: 'Expected Range (Upper)',
+                    data: data.upper_bounds,
+                    borderColor: 'rgba(34, 197, 94, 0.5)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    fill: false,
+                    pointRadius: 0,
+                    borderWidth: 1
+                },
+                {
+                    label: 'Positivity Rate',
+                    data: data.values,
+                    borderColor: 'rgb(59, 130, 246)',
+                    backgroundColor: 'rgb(59, 130, 246)',
+                    pointBackgroundColor: data.dates.map(date => {
+                        const flag = data.flags[date];
+                        if (flag === 'critical') return 'rgb(239, 68, 68)';
+                        if (flag === 'warn') return 'rgb(245, 158, 11)';
+                        return 'rgb(59, 130, 246)';
+                    }),
+                    pointBorderColor: data.dates.map(date => {
+                        const flag = data.flags[date];
+                        if (flag === 'critical') return 'rgb(239, 68, 68)';
+                        if (flag === 'warn') return 'rgb(245, 158, 11)';
+                        return 'rgb(59, 130, 246)';
+                    }),
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    borderWidth: 2,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                title: {
+                    display: false
+                },
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        title: function(context) {
+                            return 'Week: ' + context[0].label;
+                        },
+                        afterBody: function(context) {
+                            const index = context[0].dataIndex;
+                            const count = data.counts[index];
+                            const flag = data.flags[data.dates[index]];
+                            
+                            let result = [`Total Tests: ${count}`];
+                            if (flag) {
+                                result.push(`Flag: ${flag.toUpperCase()}`);
+                            }
+                            return result;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Week'
+                    }
+                },
+                y: {
+                    display: true,
+                    title: {
+                        display: true,
+                        text: 'Positivity Rate'
+                    },
+                    min: 0,
+                    max: 1,
+                    ticks: {
+                        callback: function(value) {
+                            return (value * 100).toFixed(1) + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // Store chart instance for export
+    window.trendChart = chart;
+}
+
+function downloadChart() {
+    if (window.trendChart) {
+        const link = document.createElement('a');
+        link.download = `trend-${new Date().toISOString().split('T')[0]}.png`;
+        link.href = window.trendChart.toBase64Image();
+        link.click();
+    }
+}
+{% endif %}
+</script>
+{% endblock %}

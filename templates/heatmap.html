@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Heatmap - Lab QA Monitoring{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>Quality Heatmap</h1>
+        <p class="text-muted">Laboratory performance overview by week</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form hx-get="/heatmap" hx-trigger="change" hx-target="body" hx-push-url="true">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="test" class="form-label">Test</label>
+                    <select name="test" id="test" class="form-select">
+                        <option value="">Select Test</option>
+                        {% for test in tests %}
+                        <option value="{{ test }}" {% if test == selected_test %}selected{% endif %}>{{ test }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="month" class="form-label">Month (Optional)</label>
+                    <input type="month" name="month" id="month" class="form-control" value="{{ selected_month or '' }}">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" class="me-2">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                        </svg>
+                        Update Heatmap
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Heatmap -->
+{% if heatmap_data %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            Positivity Rate Heatmap: {{ selected_test }}
+            {% if selected_month %} - {{ selected_month }}{% endif %}
+        </h5>
+        <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" onclick="downloadHeatmap()">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                </svg>
+                Export PNG
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="chart-container" style="height: 500px;">
+            <canvas id="heatmapChart"></canvas>
+        </div>
+        
+        <!-- Color Scale Legend -->
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <h6>Color Scale</h6>
+                <div class="d-flex align-items-center">
+                    <span class="small me-2">0%</span>
+                    <div class="flex-grow-1" style="height: 20px; background: linear-gradient(to right, #3B82F6, #F59E0B, #EF4444);"></div>
+                    <span class="small ms-2">High</span>
+                </div>
+                <div class="small text-muted mt-1">
+                    Blue = Low positivity, Red = High positivity, Red border = Flagged
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h6>Instructions</h6>
+                <ul class="small mb-0">
+                    <li>Each cell represents a lab-week combination</li>
+                    <li>Color intensity shows positivity rate</li>
+                    <li>Red borders indicate flagged weeks</li>
+                    <li>Hover for detailed information</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Pass heatmap data to JavaScript
+window.heatmapData = {{ heatmap_data | tojson }};
+</script>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <svg width="64" height="64" fill="currentColor" class="text-muted mb-3" viewBox="0 0 16 16">
+            <path d="M0 0h1v8h8V0H0zM1 1h6v6H1V1z"/>
+            <path d="M4 11.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm4 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z"/>
+            <path d="M4 13.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm-2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm4 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zm2 0a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z"/>
+            <path d="M9 0h7v8H9V0zm1 1h5v6h-5V1z"/>
+        </svg>
+        <h5 class="text-muted">No Test Selected</h5>
+        <p class="text-muted">
+            Please select a test to view the quality heatmap.
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if heatmap_data %}
+// Initialize heatmap when data is available
+document.addEventListener('DOMContentLoaded', function() {
+    initHeatmap();
+});
+
+function initHeatmap() {
+    const ctx = document.getElementById('heatmapChart').getContext('2d');
+    const data = window.heatmapData;
+    
+    const chart = new Chart(ctx, {
+        type: 'matrix',
+        data: {
+            datasets: [{
+                label: 'Positivity Rate',
+                data: data.data,
+                backgroundColor: function(context) {
+                    if (!context.parsed) return 'rgba(0,0,0,0)';
+                    const value = context.parsed.v;
+                    // Color scale from blue (low) to red (high)
+                    const intensity = Math.min(value * 5, 1); // Scale up for visibility
+                    const r = Math.floor(intensity * 255);
+                    const g = Math.floor((1 - intensity) * 128);
+                    const b = Math.floor((1 - intensity) * 255);
+                    return `rgba(${r}, ${g}, ${b}, 0.8)`;
+                },
+                borderColor: function(context) {
+                    if (!context.parsed) return 'transparent';
+                    return context.parsed.flagged ? 'rgb(239, 68, 68)' : 'rgba(255,255,255,0.1)';
+                },
+                borderWidth: function(context) {
+                    if (!context.parsed) return 0;
+                    return context.parsed.flagged ? 3 : 1;
+                },
+                width: ({chart}) => (chart.chartArea || {}).width / data.weeks.length,
+                height: ({chart}) => (chart.chartArea || {}).height / data.labs.length,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        title: function(context) {
+                            const point = context[0];
+                            const weekIndex = point.parsed.x;
+                            const labIndex = point.parsed.y;
+                            return `${data.labs[labIndex]} - Week ${data.weeks[weekIndex]}`;
+                        },
+                        label: function(context) {
+                            const value = context.parsed.v;
+                            const flagged = context.parsed.flagged;
+                            let label = `Positivity Rate: ${(value * 100).toFixed(1)}%`;
+                            if (flagged) {
+                                label += ' (FLAGGED)';
+                            }
+                            return label;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'linear',
+                    position: 'bottom',
+                    min: 0,
+                    max: data.weeks.length - 1,
+                    ticks: {
+                        callback: function(value) {
+                            return data.weeks[Math.floor(value)] || '';
+                        },
+                        stepSize: 1
+                    },
+                    title: {
+                        display: true,
+                        text: 'Week'
+                    }
+                },
+                y: {
+                    type: 'linear',
+                    min: 0,
+                    max: data.labs.length - 1,
+                    ticks: {
+                        callback: function(value) {
+                            return data.labs[Math.floor(value)] || '';
+                        },
+                        stepSize: 1
+                    },
+                    title: {
+                        display: true,
+                        text: 'Laboratory'
+                    }
+                }
+            }
+        }
+    });
+    
+    // Store chart instance for export
+    window.heatmapChart = chart;
+}
+
+function downloadHeatmap() {
+    if (window.heatmapChart) {
+        const link = document.createElement('a');
+        link.download = `heatmap-${new Date().toISOString().split('T')[0]}.png`;
+        link.href = window.heatmapChart.toBase64Image();
+        link.click();
+    }
+}
+{% endif %}
+</script>
+{% endblock %}

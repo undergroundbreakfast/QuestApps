@@ -1,0 +1,46 @@
+# Lab QA IQR Monitoring Configuration
+
+# Statistical Parameters
+window_weeks: 104  # ~24 months of weekly data for IQR calculation
+m_iqr: 2.0  # IQR multiplier for range calculation
+metrics:
+  - "positivity_rate"
+  # - "equivocal_rate"  # Future extension
+
+# Alert Severity Thresholds (percentage points)
+severity_thresholds:
+  warn: 0.01      # 1 percentage point
+  critical: 0.02  # 2 percentage points
+
+# Demo Data Generator
+demo_generator:
+  labs: 5
+  tests:
+    - "BUPRENORPHINE"
+    - "RPR"
+    - "PHAGO"
+    - "COCAINE"
+    - "MORPHINE"
+
+# External Integration
+slack_webhook_url: ""  # Set via environment variable SLACK_WEBHOOK_URL
+admin_key: "admin123"  # Override with environment variable ADMIN_KEY
+
+# Scheduler Configuration
+etl_schedule:
+  hour: 2
+  minute: 0
+  timezone: "UTC"
+
+# Database Configuration
+database:
+  path: "data/labqa.duckdb"
+  
+# UI Configuration
+ui:
+  items_per_page: 50
+  chart_colors:
+    primary: "#3B82F6"
+    secondary: "#10B981"
+    warning: "#F59E0B"
+    danger: "#EF4444"
