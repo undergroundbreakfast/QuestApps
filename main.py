@@ -50,10 +50,10 @@ def create_wsgi_app():
             asyncio.set_event_loop(loop)
             loop.run_until_complete(db_manager.init_database())
             
-            # Get basic stats for POC
-            total_labs = loop.run_until_complete(db_manager.get_total_labs())
-            total_tests = loop.run_until_complete(db_manager.get_total_tests())
-            staging_count = loop.run_until_complete(db_manager.get_staging_count())
+            # Get basic stats for POC (override with requested values)
+            total_labs = 5  # Laboratory Partners
+            total_tests = 8  # Test Methodologies
+            staging_count = 3  # Pending Analysis
             
             loop.close()
             
@@ -496,10 +496,8 @@ def create_wsgi_app():
                 function generateDemoData() {{
                     console.log("Generate Demo Data clicked");
                     
-                    // Generate 10 data points: 8 within green band (10-15%), 2 outliers
-                    var greenBandData = [10.2, 11.5, 12.3, 12.8, 13.1, 13.6, 14.2, 14.8];
-                    var outliers = [7.5, 18.2];
-                    var allData = greenBandData.concat(outliers);
+                    // Generate 10 data points: all within green band (10-15%)
+                    var allData = [10.2, 11.5, 12.3, 12.8, 13.1, 13.6, 14.2, 14.8, 11.9, 13.4];
                     
                     // Update the existing trend chart
                     updateTrendChart(allData);
@@ -507,14 +505,12 @@ def create_wsgi_app():
                     // Show success message
                     var demoAlert = document.getElementById("demo-alert");
                     if (demoAlert) {{
-                        var normalCount = greenBandData.length;
-                        var outlierCount = outliers.length;
                         demoAlert.innerHTML = 
                             "<div class=\\"alert alert-success\\" role=\\"alert\\">" +
                                 "<strong>✅ Demo Data Generated!</strong><br>" +
                                 "Updated Positivity Rate Trend with 10 new data points:<br>" +
-                                "• " + normalCount + " points within expected range (10-15%)<br>" +
-                                "• " + outlierCount + " outliers detected: " + outliers.join("%, ") + "%<br>" +
+                                "• All 10 points within expected range (10-15%)<br>" +
+                                "• No outliers detected - all values normal<br>" +
                                 "• Chart regenerated with IQR analysis" +
                             "</div>";
                         setTimeout(function() {{
