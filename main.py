@@ -391,7 +391,7 @@ def create_wsgi_app():
                 <div class="main-content">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <div>
-                            <h2 style="color: var(--quest-green); font-weight: 700; margin-bottom: 5px;">Laboratory Quality Monitoring</h2>
+                            <h2 style="color: black; font-weight: 700; margin-bottom: 5px;">Laboratory Quality Monitoring</h2>
                             <p style="color: var(--quest-text-gray); margin: 0;">Real-time statistical analysis using IQR methodology</p>
                         </div>
                         <span class="badge" style="background: var(--quest-success); font-size: 12px; padding: 8px 12px;">System Active</span>
