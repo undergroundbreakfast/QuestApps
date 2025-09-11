@@ -496,8 +496,8 @@ def create_wsgi_app():
                 function generateDemoData() {{
                     console.log("Generate Demo Data clicked");
                     
-                    // Generate 10 data points: all within green band (10-15%)
-                    var allData = [10.2, 11.5, 12.3, 12.8, 13.1, 13.6, 14.2, 14.8, 11.9, 13.4];
+                    // Generate 10 data points: all within green band (7.5-12.5%)
+                    var allData = [8.2, 9.1, 10.3, 11.2, 8.7, 12.1, 9.8, 10.7, 11.8, 9.4];
                     
                     // Update the existing trend chart
                     updateTrendChart(allData);
@@ -509,7 +509,7 @@ def create_wsgi_app():
                             "<div class=\\"alert alert-success\\" role=\\"alert\\">" +
                                 "<strong>✅ Demo Data Generated!</strong><br>" +
                                 "Updated Positivity Rate Trend with 10 new data points:<br>" +
-                                "• All 10 points within expected range (10-15%)<br>" +
+                                "• All 10 points within expected range (7.5-12.5%)<br>" +
                                 "• No outliers detected - all values normal<br>" +
                                 "• Chart regenerated with IQR analysis" +
                             "</div>";
@@ -567,7 +567,7 @@ def create_wsgi_app():
                     // Create new data points
                     for (var m = 0; m < data.length; m++) {{
                         var value = data[m];
-                        var isOutlier = value < 10 || value > 15;
+                        var isOutlier = value < 7.5 || value > 12.5;
                         
                         var circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
                         circle.setAttribute("cx", xCoords[m]);
