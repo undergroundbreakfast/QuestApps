@@ -57,6 +57,141 @@ def create_wsgi_app():
             
             loop.close()
             
+            # Create HTML content with separate JavaScript
+            javascript_code = """<script type="text/javascript">
+                console.log("Script loading...");
+                
+                window.generateDemoData = function() {
+                    console.log("Generate Demo Data clicked");
+                    
+                    // Generate 10 data points: all within green band (7.5-12.5%)
+                    var allData = [8.2, 9.1, 10.3, 11.2, 8.7, 12.1, 9.8, 10.7, 11.8, 9.4];
+                    
+                    // Update the existing trend chart
+                    updateTrendChart(allData);
+                    
+                    // Show success message
+                    var demoAlert = document.getElementById("demo-alert");
+                    if (demoAlert) {
+                        demoAlert.innerHTML = 
+                            "<div class=\\"alert alert-success\\" role=\\"alert\\">" +
+                                "<strong>✅ Demo Data Generated!</strong><br>" +
+                                "Updated Positivity Rate Trend with 10 new data points:<br>" +
+                                "• All 10 points within expected range (7.5-12.5%)<br>" +
+                                "• No outliers detected - all values normal<br>" +
+                                "• Chart regenerated with IQR analysis" +
+                            "</div>";
+                        setTimeout(function() {
+                            demoAlert.innerHTML = "";
+                        }, 5000);
+                    }
+                };
+                
+                function updateTrendChart(data) {
+                    console.log("Updating chart with data:", data);
+                    
+                    // Find the existing SVG chart
+                    var svg = document.querySelector(".chart-container svg");
+                    if (!svg) {
+                        console.error("SVG chart not found");
+                        return;
+                    }
+                    
+                    // Clear existing trend line and data points
+                    var existingPolyline = svg.querySelector("polyline");
+                    var existingCircles = svg.querySelectorAll("circle");
+                    if (existingPolyline) existingPolyline.remove();
+                    for (var j = 0; j < existingCircles.length; j++) {
+                        existingCircles[j].remove();
+                    }
+                    
+                    // Chart dimensions and scale (Y-axis: 0-20%, SVG height: 160px)
+                    var chartWidth = svg.clientWidth || 500;
+                    var dataPointSpacing = (chartWidth - 80) / (data.length - 1);
+                    var yScale = 160 / 20; // 8 pixels per 1%
+                    
+                    // Generate coordinates
+                    var xCoords = [];
+                    var yCoords = [];
+                    for (var i = 0; i < data.length; i++) {
+                        xCoords.push(40 + (i * dataPointSpacing));
+                        yCoords.push(160 - (data[i] * yScale)); // Invert Y (SVG coords)
+                    }
+                    
+                    // Create new trend line
+                    var points = "";
+                    for (var k = 0; k < xCoords.length; k++) {
+                        points += xCoords[k] + "," + yCoords[k];
+                        if (k < xCoords.length - 1) points += " ";
+                    }
+                    
+                    var polyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+                    polyline.setAttribute("points", points);
+                    polyline.setAttribute("fill", "none");
+                    polyline.setAttribute("stroke", "var(--quest-green)");
+                    polyline.setAttribute("stroke-width", "3");
+                    svg.appendChild(polyline);
+                    
+                    // Create new data points
+                    for (var m = 0; m < data.length; m++) {
+                        var value = data[m];
+                        var isOutlier = value < 7.5 || value > 12.5;
+                        
+                        var circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                        circle.setAttribute("cx", xCoords[m]);
+                        circle.setAttribute("cy", yCoords[m]);
+                        circle.setAttribute("r", isOutlier ? "6" : "5");
+                        circle.setAttribute("fill", isOutlier ? "var(--quest-danger)" : "var(--quest-green)");
+                        if (isOutlier) {
+                            circle.setAttribute("stroke", "white");
+                            circle.setAttribute("stroke-width", "2");
+                        }
+                        
+                        // Add tooltip
+                        var title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                        title.textContent = "Week " + (m + 1) + ": " + value.toFixed(1) + "%" + (isOutlier ? " (Alert)" : "");
+                        circle.appendChild(title);
+                        
+                        svg.appendChild(circle);
+                    }
+                    
+                    console.log("✅ Chart updated successfully");
+                }
+                
+                window.simulateAlerts = function() {
+                    console.log("Simulate Alerts clicked");
+                    console.log("🚀 SLACK ALERT SIMULATION");
+                    
+                    // Show alert with fallback for test environments
+                    try {
+                        alert("📢 Slack alert simulation completed!\\n\\nSimulated notification:\\n• Channel: #lab-quality-alerts\\n• Lab: Lab3, Test: BUPRENORPHINE\\n• Deviation: +22.8 percentage points\\n• Status: Critical");
+                        console.log("Alert dialog displayed successfully");
+                    } catch (error) {
+                        console.error("Alert failed:", error);
+                        // Fallback: show in demo-alert div
+                        var demoAlert = document.getElementById("demo-alert");
+                        if (demoAlert) {
+                            demoAlert.innerHTML = 
+                                "<div class=\\"alert alert-info\\" role=\\"alert\\">" +
+                                    "<strong>📢 Slack Alert Simulation</strong><br>" +
+                                    "Simulated notification:<br>" +
+                                    "• Channel: #lab-quality-alerts<br>" +
+                                    "• Lab: Lab3, Test: BUPRENORPHINE<br>" +
+                                    "• Deviation: +22.8 percentage points<br>" +
+                                    "• Status: Critical" +
+                                "</div>";
+                            setTimeout(function() {
+                                demoAlert.innerHTML = "";
+                            }, 5000);
+                        }
+                    }
+                    
+                    console.log("Alert simulation completed");
+                };
+                
+                console.log("Lab QA Dashboard scripts loaded successfully");
+                </script>"""
+            
             html_content = f"""
             <!DOCTYPE html>
             <html lang="en">
@@ -492,137 +627,7 @@ def create_wsgi_app():
                     </div>
                 </div>
                 
-                <script>
-                function generateDemoData() {{
-                    console.log("Generate Demo Data clicked");
-                    
-                    // Generate 10 data points: all within green band (7.5-12.5%)
-                    var allData = [8.2, 9.1, 10.3, 11.2, 8.7, 12.1, 9.8, 10.7, 11.8, 9.4];
-                    
-                    // Update the existing trend chart
-                    updateTrendChart(allData);
-                    
-                    // Show success message
-                    var demoAlert = document.getElementById("demo-alert");
-                    if (demoAlert) {{
-                        demoAlert.innerHTML = 
-                            "<div class=\\"alert alert-success\\" role=\\"alert\\">" +
-                                "<strong>✅ Demo Data Generated!</strong><br>" +
-                                "Updated Positivity Rate Trend with 10 new data points:<br>" +
-                                "• All 10 points within expected range (7.5-12.5%)<br>" +
-                                "• No outliers detected - all values normal<br>" +
-                                "• Chart regenerated with IQR analysis" +
-                            "</div>";
-                        setTimeout(function() {{
-                            demoAlert.innerHTML = "";
-                        }}, 5000);
-                    }}
-                }}
-                
-                function updateTrendChart(data) {{
-                    console.log("Updating chart with data:", data);
-                    
-                    // Find the existing SVG chart
-                    var svg = document.querySelector(".chart-container svg");
-                    if (!svg) {{
-                        console.error("SVG chart not found");
-                        return;
-                    }}
-                    
-                    // Clear existing trend line and data points
-                    var existingPolyline = svg.querySelector("polyline");
-                    var existingCircles = svg.querySelectorAll("circle");
-                    if (existingPolyline) existingPolyline.remove();
-                    for (var j = 0; j < existingCircles.length; j++) {{
-                        existingCircles[j].remove();
-                    }}
-                    
-                    // Chart dimensions and scale (Y-axis: 0-20%, SVG height: 160px)
-                    var chartWidth = svg.clientWidth || 500;
-                    var dataPointSpacing = (chartWidth - 80) / (data.length - 1);
-                    var yScale = 160 / 20; // 8 pixels per 1%
-                    
-                    // Generate coordinates
-                    var xCoords = [];
-                    var yCoords = [];
-                    for (var i = 0; i < data.length; i++) {{
-                        xCoords.push(40 + (i * dataPointSpacing));
-                        yCoords.push(160 - (data[i] * yScale)); // Invert Y (SVG coords)
-                    }}
-                    
-                    // Create new trend line
-                    var points = "";
-                    for (var k = 0; k < xCoords.length; k++) {{
-                        points += xCoords[k] + "," + yCoords[k];
-                        if (k < xCoords.length - 1) points += " ";
-                    }}
-                    
-                    var polyline = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-                    polyline.setAttribute("points", points);
-                    polyline.setAttribute("fill", "none");
-                    polyline.setAttribute("stroke", "var(--quest-green)");
-                    polyline.setAttribute("stroke-width", "3");
-                    svg.appendChild(polyline);
-                    
-                    // Create new data points
-                    for (var m = 0; m < data.length; m++) {{
-                        var value = data[m];
-                        var isOutlier = value < 7.5 || value > 12.5;
-                        
-                        var circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-                        circle.setAttribute("cx", xCoords[m]);
-                        circle.setAttribute("cy", yCoords[m]);
-                        circle.setAttribute("r", isOutlier ? "6" : "5");
-                        circle.setAttribute("fill", isOutlier ? "var(--quest-danger)" : "var(--quest-green)");
-                        if (isOutlier) {{
-                            circle.setAttribute("stroke", "white");
-                            circle.setAttribute("stroke-width", "2");
-                        }}
-                        
-                        // Add tooltip
-                        var title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-                        title.textContent = "Week " + (m + 1) + ": " + value.toFixed(1) + "%" + (isOutlier ? " (Alert)" : "");
-                        circle.appendChild(title);
-                        
-                        svg.appendChild(circle);
-                    }}
-                    
-                    console.log("✅ Chart updated successfully");
-                }}
-                
-                function simulateAlerts() {{
-                    console.log("Simulate Alerts clicked");
-                    console.log("🚀 SLACK ALERT SIMULATION");
-                    
-                    // Show alert with fallback for test environments
-                    try {{
-                        alert("📢 Slack alert simulation completed!\\n\\nSimulated notification:\\n• Channel: #lab-quality-alerts\\n• Lab: Lab3, Test: BUPRENORPHINE\\n• Deviation: +22.8 percentage points\\n• Status: Critical");
-                        console.log("Alert dialog displayed successfully");
-                    }} catch (error) {{
-                        console.error("Alert failed:", error);
-                        // Fallback: show in demo-alert div
-                        var demoAlert = document.getElementById("demo-alert");
-                        if (demoAlert) {{
-                            demoAlert.innerHTML = 
-                                "<div class=\\"alert alert-info\\" role=\\"alert\\">" +
-                                    "<strong>📢 Slack Alert Simulation</strong><br>" +
-                                    "Simulated notification:<br>" +
-                                    "• Channel: #lab-quality-alerts<br>" +
-                                    "• Lab: Lab3, Test: BUPRENORPHINE<br>" +
-                                    "• Deviation: +22.8 percentage points<br>" +
-                                    "• Status: Critical" +
-                                "</div>";
-                            setTimeout(function() {{
-                                demoAlert.innerHTML = "";
-                            }}, 5000);
-                        }}
-                    }}
-                    
-                    console.log("Alert simulation completed");
-                }}
-                
-                console.log("Lab QA Dashboard scripts loaded successfully");
-                </script>
+                {javascript_code}
             </body>
             </html>
             """
