@@ -386,15 +386,6 @@ def create_wsgi_app():
                         <a class="nav-link" href="#admin">⚙️ Administration</a>
                     </nav>
                     
-                    <div class="mt-4 pt-4" style="border-top: 1px solid var(--quest-border-gray);">
-                        <h6 style="color: var(--quest-text-gray); font-weight: 600; margin-bottom: 15px;">Demo Functions</h6>
-                        <button class="btn btn-quest btn-sm w-100 mb-2" onclick="generateDemoData()">
-                            Generate Sample Data
-                        </button>
-                        <button class="btn btn-quest btn-sm w-100 mb-2" onclick="simulateAlerts()">
-                            Test Alert System
-                        </button>
-                    </div>
                 </div>
                 
                 <div class="main-content">
@@ -484,31 +475,40 @@ def create_wsgi_app():
                                         <line x1="40" y1="120" x2="95%" y2="120" stroke="var(--quest-border-gray)" stroke-width="1" />
                                         <line x1="40" y1="160" x2="95%" y2="160" stroke="var(--quest-border-gray)" stroke-width="1" />
                                         
-                                        <!-- Expected range band -->
-                                        <rect x="40" y="60" width="85%" height="40" fill="rgba(120, 185, 70, 0.1)" />
-                                        <line x1="40" y1="80" x2="95%" y2="80" stroke="var(--quest-success)" stroke-width="2" stroke-dasharray="5,5" />
+                                            <!-- Expected range band (7.5-12.5%) -->
+                                        <rect x="40" y="85" width="85%" height="30" fill="rgba(120, 185, 70, 0.1)" />
+                                        <line x1="40" y1="85" x2="95%" y2="85" stroke="var(--quest-success)" stroke-width="1" stroke-dasharray="3,3" />
+                                        <line x1="40" y1="115" x2="95%" y2="115" stroke="var(--quest-success)" stroke-width="1" stroke-dasharray="3,3" />
                                         
-                                        <!-- Trend line -->
-                                        <polyline points="40,120 120,100 200,110 280,60 360,80 440,100" 
+                                        <!-- Trend line with 10 data points between 7.5-12.5% -->
+                                        <polyline points="40,111 84,105 128,98 172,93 216,108 260,87 304,101 348,96 392,89 436,103" 
                                                  fill="none" stroke="var(--quest-green)" stroke-width="3" />
                                         
-                                        <!-- Data points -->
-                                        <circle cx="40" cy="120" r="5" fill="var(--quest-green)" />
-                                        <circle cx="120" cy="100" r="5" fill="var(--quest-green)" />
-                                        <circle cx="200" cy="110" r="5" fill="var(--quest-green)" />
-                                        <circle cx="280" cy="60" r="6" fill="var(--quest-danger)" stroke="white" stroke-width="2" />
-                                        <circle cx="360" cy="80" r="5" fill="var(--quest-green)" />
-                                        <circle cx="440" cy="100" r="5" fill="var(--quest-green)" />
+                                        <!-- 10 Data points (all between 7.5-12.5%) -->
+                                        <circle cx="40" cy="111" r="5" fill="var(--quest-green)"><title>Week 1: 8.2%</title></circle>
+                                        <circle cx="84" cy="105" r="5" fill="var(--quest-green)"><title>Week 2: 9.1%</title></circle>
+                                        <circle cx="128" cy="98" r="5" fill="var(--quest-green)"><title>Week 3: 10.3%</title></circle>
+                                        <circle cx="172" cy="93" r="5" fill="var(--quest-green)"><title>Week 4: 11.2%</title></circle>
+                                        <circle cx="216" cy="108" r="5" fill="var(--quest-green)"><title>Week 5: 8.7%</title></circle>
+                                        <circle cx="260" cy="87" r="5" fill="var(--quest-green)"><title>Week 6: 12.1%</title></circle>
+                                        <circle cx="304" cy="101" r="5" fill="var(--quest-green)"><title>Week 7: 9.8%</title></circle>
+                                        <circle cx="348" cy="96" r="5" fill="var(--quest-green)"><title>Week 8: 10.7%</title></circle>
+                                        <circle cx="392" cy="89" r="5" fill="var(--quest-green)"><title>Week 9: 11.8%</title></circle>
+                                        <circle cx="436" cy="103" r="5" fill="var(--quest-green)"><title>Week 10: 9.4%</title></circle>
                                     </svg>
                                     
-                                    <!-- X-axis labels -->
-                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 12px; color: var(--quest-text-gray); font-weight: 500;">
+                                    <!-- X-axis labels for 10 weeks -->
+                                    <div style="display: flex; justify-content: space-between; margin-top: 10px; padding: 0 40px; font-size: 11px; color: var(--quest-text-gray); font-weight: 500;">
                                         <span>Week 1</span>
                                         <span>Week 2</span>
                                         <span>Week 3</span>
                                         <span>Week 4</span>
                                         <span>Week 5</span>
                                         <span>Week 6</span>
+                                        <span>Week 7</span>
+                                        <span>Week 8</span>
+                                        <span>Week 9</span>
+                                        <span>Week 10</span>
                                     </div>
                                     
                                     <!-- Legend -->
